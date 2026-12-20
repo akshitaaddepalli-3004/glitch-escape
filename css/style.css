@@ -551,3 +551,7 @@ kbd {
 .report #timeline { height: 6.2em; }
 .report .tips { margin-bottom: 0.9em; }
 .report .tips li { padding-top: 0.45em; padding-bottom: 0.45em; }
+
+/* Purge corruption (shown only at max corruption) */
+.corr-purge { display: flex; gap: 0.5em; margin-top: 0.5em; }
+.corr-purge .btn.armed { background: rgba(255,56,100,0.2); border-color: #ff3864; color: #fff; }

@@ -182,6 +182,37 @@
       `<button class="mod" data-mod="${id}" aria-pressed="false" title="${m.desc}"><b>${m.name}</b><small>${m.desc} +${Math.round(m.bonus * 100)}%</small></button>`).join('');
   }
 
+  // Purge corruption (only offered at max). Two-step confirm in place instead of a blocking dialog:
+  // the first press arms the button, the second press purges; Cancel or a 5s timeout disarms it.
+  let purgeArmed = false;
+  function disarmPurge() {
+    purgeArmed = false;
+    clearTimeout(disarmPurge.timer);
+    const b = $('#btn-purge');
+    b.textContent = 'Purge corruption';
+    b.classList.remove('armed');
+    $('#btn-purge-cancel').hidden = true;
+  }
+  function purgeCorruption() {
+    if (!purgeArmed) {
+      purgeArmed = true;
+      const b = $('#btn-purge');
+      b.textContent = 'Confirm purge: set to 0';
+      b.classList.add('armed');
+      $('#btn-purge-cancel').hidden = false;
+      GE.announce('Press again to reset corruption to 0, or Cancel.');
+      disarmPurge.timer = setTimeout(disarmPurge, 5000);
+      return;
+    }
+    disarmPurge();
+    GE.data.corruption = 0;
+    GE.saveData();
+    renderMenu();
+    toast('Corruption purged');
+    GE.announce('Corruption purged. System stable.');
+    $('#btn-play').focus();
+  }
+
   function renderMenu() {
     const s = GE.settings, d = GE.data;
     $$('input[name=difficulty]').forEach((r) => { r.checked = r.value === s.difficulty; });
@@ -195,9 +226,14 @@
 
     $('#corr-value').textContent = `${d.corruption} / ${CFG.MAX_CORRUPTION}`;
     $('#corr-bar').innerHTML = Array.from({ length: CFG.MAX_CORRUPTION }, (_, i) => `<i class="${i < d.corruption ? 'on' : ''}"></i>`).join('');
+    const maxed = d.corruption >= CFG.MAX_CORRUPTION;
     $('#corr-desc').textContent = d.corruption === 0
       ? 'System stable. Each loss adds 1 glitch and 5% speed to your next run.'
-      : `Past losses add ${d.corruption} glitch${d.corruption > 1 ? 'es' : ''} and ${d.corruption * 5}% speed. Escape once to reset it.`;
+      : maxed
+        ? `System fully corrupted: +${d.corruption} glitches and ${d.corruption * 5}% speed. Escape once to reset it, or purge it now.`
+        : `Past losses add ${d.corruption} glitch${d.corruption > 1 ? 'es' : ''} and ${d.corruption * 5}% speed. Escape once to reset it.`;
+    $('#corr-purge').hidden = !maxed;
+    if (!maxed) disarmPurge();
 
     $('#btn-play-label').textContent = d.tutorialDone ? 'Play' : 'Play (quick training first)';
     $('#btn-skip-training').hidden = d.tutorialDone;
@@ -718,6 +754,8 @@
     $('#btn-daily').addEventListener('click', () => { GE.sfx.unlock(); GE.game.startRun({ daily: true }); });
     $('#btn-tutorial').addEventListener('click', () => GE.game.startTutorial());
     $('#btn-settings').addEventListener('click', openSettings);
+    $('#btn-purge').addEventListener('click', purgeCorruption);
+    $('#btn-purge-cancel').addEventListener('click', () => { disarmPurge(); $('#btn-purge').focus(); });
     $$('input[name=difficulty]').forEach((r) => r.addEventListener('change', () => {
       GE.settings.difficulty = r.value;
       GE.saveSettings();

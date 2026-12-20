@@ -6,7 +6,7 @@
   <title>Glitch Escape</title>
   <meta name="description" content="A neon survival game built around accessible, player-centered design. Guide Byte the data ghost through three phases of a collapsing system and reach the exit.">
   <meta name="theme-color" content="#05050b">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <main id="stage" aria-label="Glitch Escape">
@@ -116,6 +116,10 @@
             <div class="row-between"><span class="label">Corruption</span><span id="corr-value" class="mono"></span></div>
             <div id="corr-bar" class="segbar" aria-hidden="true"></div>
             <p id="corr-desc" class="hint"></p>
+            <div id="corr-purge" class="corr-purge" hidden>
+              <button id="btn-purge" class="btn small danger" type="button">Purge corruption</button>
+              <button id="btn-purge-cancel" class="btn small ghost" type="button" hidden>Cancel</button>
+            </div>
           </div>
 
           <div class="actions">
