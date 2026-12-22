@@ -1,0 +1,19 @@
+{
+  "name": "Glitch Escape",
+  "short_name": "Glitch Escape",
+  "description": "A neon survival game built around accessible, player-centered design. Guide Byte the data ghost through three phases of a collapsing system and reach the exit.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#05050b",
+  "theme_color": "#05050b",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

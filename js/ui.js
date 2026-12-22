@@ -10,7 +10,6 @@
   const hint = $('#tutorial-hint');
   const settingsEl = $('#settings');
   const touchControls = $('#touch-controls');
-  const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   let settingsReturnFocus = null;
   let savedVolume = GE.settings.volume || 0.5;
   let pausedSettings = false;
@@ -45,6 +44,9 @@
   const fmt = (n) => Number(n).toLocaleString();
   const skinHex = (skin) => (skin.body === 'rainbow' ? '#ffffff' : skin.body);
   const keyName = (action) => GE.keyLabel(GE.settings.keys[action]);
+  const BUTTON_NAMES = { shield: 'Shield', dash: 'Dash', bomb: 'Bomb' };
+  // "Press Space" on a keyboard, "Tap Shield" on a touch screen.
+  const press = (action) => (GE.touchUI ? `Tap <b>${BUTTON_NAMES[action]}</b>` : `Press <kbd>${keyName(action)}</kbd>`);
   const modNames = (mods) => mods.map((m) => GE.MODIFIERS[m].name).join(' + ');
 
   /* --------------------------------------------------------------- settings */
@@ -54,6 +56,9 @@
     body.toggle('reduced-motion', s.reducedMotion);
     body.toggle('crt-off', !s.crt);
     body.toggle('high-contrast', s.highContrast);
+    body.toggle('touch', GE.touchUI);
+    body.toggle('swap-sides', !!s.swapSides);
+    body.toggle('big-buttons', !!s.bigButtons);
     const pal = GE.palette(), root = document.documentElement.style;
     root.setProperty('--c-player', skinHex(GE.meta.skin()));
     root.setProperty('--c-normal', pal.normal[0]);
@@ -76,14 +81,20 @@
       b.classList.toggle('listening', binding === a);
       b.setAttribute('aria-label', `${a} key: ${keyName(a)}. Press to change.`);
     });
-    $('#controls').innerHTML = [
+    $('#controls').innerHTML = (GE.touchUI ? [
+      ['Move', GE.settings.touchMove === 'follow' ? 'Touch where you want Byte to go'
+        : `Joystick, ${GE.settings.swapSides ? 'right' : 'left'} side`],
+      ['Shield · Dash · Bomb', `Buttons, bottom ${GE.settings.swapSides ? 'left' : 'right'}`],
+      ['Power-up', 'Fly into it or tap it'],
+      ['Pause', 'II button, top corner'],
+    ] : [
       ['Move', '<kbd>WASD</kbd> <kbd>Arrows</kbd>'],
       ['Shield', `<kbd>${keyName('shield')}</kbd>`],
       ['Dash', `<kbd>${keyName('dash')}</kbd>`],
       ['Data bomb', `<kbd>${keyName('bomb')}</kbd>`],
       ['Power-up', 'Fly into it or click it'],
       ['Pause · Restart · Mute', '<kbd>P</kbd> <kbd>R</kbd> <kbd>M</kbd>'],
-    ].map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
+    ]).map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
   }
 
   function syncSettingsForm() {
@@ -94,6 +105,10 @@
     $('#set-adaptive').checked = s.adaptive;
     $('#set-autodash').checked = s.autoDash;
     $('#set-blackout').checked = s.allowBlackout;
+    $('#set-touchmove').value = s.touchMove;
+    $('#set-swapsides').checked = !!s.swapSides;
+    $('#set-bigbuttons').checked = !!s.bigButtons;
+    $('#set-vibration').checked = !!s.vibration;
     $('#set-palette').value = s.palette;
     $('#set-speed').value = Math.round(s.gameSpeed * 100);
     $('#out-speed').textContent = Math.round(s.gameSpeed * 100) + '%';
@@ -402,7 +417,7 @@
     showScreen(null);
     hud.hidden = false;
     hint.hidden = !tutorial;
-    touchControls.hidden = !isCoarse;
+    touchControls.hidden = !GE.touchUI;
     hud.classList.toggle('training', tutorial);
     const S = GE.state;
     const best = S.daily ? GE.meta.dailyBest() : (GE.data.highScores[0] ? GE.data.highScores[0].score : 0);
@@ -413,8 +428,16 @@
     renderKeys();
   }
 
+  const touchBtns = ['shield', 'dash', 'bomb'].reduce((o, k) => { o[k] = $('#touch-' + k); return o; }, {});
   function setMeter(key, state, fill, label) {
     const m = meters[key];
+    const tb = touchBtns[key];
+    if (tb && GE.touchUI) {
+      // The on-screen button doubles as its own cooldown meter: the ring fills as it recharges.
+      put(key + 'TS', (v) => { tb.className = 'touch-btn ' + (key === 'shield' ? 'big ' : '') + v; }, state);
+      put(key + 'TF', (v) => { tb.style.setProperty('--p', v); }, Math.round(fill * 100));
+      put(key + 'TL', (v) => { tb.querySelector('small').textContent = v; }, label === 'READY' ? '' : label.replace(' shards', ''));
+    }
     put(key + 'S', (v) => { m.el.className = 'meter-block ' + v; }, state);
     put(key + 'F', (v) => { m.fill.style.width = v + '%'; }, Math.round(fill * 100));
     put(key + 'L', (v) => { m.label.textContent = v; }, label);
@@ -507,7 +530,7 @@
 
   function hidePause() {
     showScreen(null);
-    touchControls.hidden = !isCoarse;
+    touchControls.hidden = !GE.touchUI;
   }
 
   /* --------------------------------------------------------------- run report */
@@ -531,10 +554,10 @@
     if (S.result.won && st.hits === 0) tips.push('Perfect run. Try a harder difficulty, or turn on a modifier for a bigger score bonus.');
     const worst = Object.entries(st.hitsBy).sort((a, b) => b[1] - a[1])[0];
     if (worst && worst[1] > 0 && TIP_BY_TYPE[worst[0]]) tips.push(TIP_BY_TYPE[worst[0]]);
-    if (st.dashes === 0) tips.push(`You never dashed. Press <kbd>${keyName('dash')}</kbd> to burst forward. You can't be hurt mid-dash.`);
-    if (st.shields === 0) tips.push(`You never used your shield. Press <kbd>${keyName('shield')}</kbd> to destroy anything you touch for 2.5 seconds.`);
+    if (st.dashes === 0) tips.push(`You never dashed. ${press('dash')} to burst forward. You can't be hurt mid-dash.`);
+    if (st.shields === 0) tips.push(`You never used your shield. ${press('shield')} to destroy anything you touch for 2.5 seconds.`);
     else if (st.parries === 0) tips.push('Shield <b>just before</b> something hits you to land a Perfect Parry. It recharges your shield almost instantly.');
-    if (st.bombs === 0 && st.shards >= CFG.SHARDS_FOR_BOMB) tips.push(`Your data bomb was charged, but you never used it. Press <kbd>${keyName('bomb')}</kbd> to clear the screen.`);
+    if (st.bombs === 0 && st.shards >= CFG.SHARDS_FOR_BOMB) tips.push(`Your data bomb was charged, but you never used it. ${press('bomb')} to clear the screen.`);
     if (!S.result.won && S.phase === 2 && !S.bossDefeated) tips.push('The Kernel splits off Splitters when you shield it. Save a Purge or a data bomb for it, because these deal 2 damage.');
     if (st.powerupsSpawned > 0 && st.powerups === 0) tips.push('Every power-up expired. The ring around each one shows how long it has left.');
     if (tips.length === 0) tips.push('Solid run. Close-call combos and Perfect Parries are the fastest way to climb the leaderboard.');
@@ -839,6 +862,92 @@
     bindCheck('#set-adaptive', 'adaptive');
     bindCheck('#set-autodash', 'autoDash');
     bindCheck('#set-blackout', 'allowBlackout');
+    bindCheck('#set-swapsides', 'swapSides');
+    bindCheck('#set-bigbuttons', 'bigButtons');
+    bindCheck('#set-vibration', 'vibration');
+    $('#set-touchmove').addEventListener('change', (e) => { GE.settings.touchMove = e.target.value; applySettings(); });
+    $('#set-vibration').closest('.setting').hidden = !GE.canVibrate;
+
+    // Full screen hides the browser bars on Android and iPad (iPhone Safari does not allow it;
+    // adding the game to the home screen does the same job there).
+    const fsBtn = $('#btn-fullscreen');
+    const root = document.documentElement;
+    const fsSupported = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+    const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const syncFs = () => {
+      fsBtn.hidden = !fsSupported || !GE.touchUI || document.body.classList.contains('installed');
+      fsBtn.setAttribute('aria-pressed', String(isFs()));
+      fsBtn.querySelector('span').textContent = isFs() ? 'Exit full screen' : 'Full screen';
+    };
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (isFs()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else {
+          await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (err) { toast('Full screen is not available here.'); }
+      syncFs();
+    });
+    // ----- Install as an app -----
+    // Chrome, Edge and Android offer a real install prompt. iPhone, iPad and Safari on Mac don't,
+    // so there the button opens short instructions instead. Once installed, both buttons hide.
+    const installBtn = $('#btn-install'), installHelp = $('#install-help');
+    const ua = navigator.userAgent;
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isMacSafari = !isIOS && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+    const installed = () => window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+    let installEvent = null;
+    const syncInstall = () => {
+      const done = installed();
+      document.body.classList.toggle('installed', done);
+      installBtn.hidden = done || !(installEvent || isIOS || isMacSafari);
+      if (done) fsBtn.hidden = true;
+    };
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; syncInstall(); });
+    window.addEventListener('appinstalled', () => { installEvent = null; syncInstall(); toast('Installed. Look for Glitch Escape with your other apps.'); });
+    installBtn.addEventListener('click', async () => {
+      if (installEvent) {
+        installEvent.prompt();
+        try { await installEvent.userChoice; } catch (err) { /* ignored */ }
+        installEvent = null;
+        syncInstall();
+        return;
+      }
+      const steps = isIOS
+        ? ['Open this page in <b>Safari</b>.', 'Tap the <b>Share</b> button (the square with an arrow pointing up).', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.']
+        : ['In the menu bar, choose <b>File</b>.', 'Choose <b>Add to Dock</b>, then <b>Add</b>.'];
+      $('#install-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+      installHelp.hidden = false;
+      $('#btn-install-close').focus({ preventScroll: true });
+    });
+    const closeInstallHelp = () => { installHelp.hidden = true; installBtn.focus({ preventScroll: true }); };
+    $('#btn-install-close').addEventListener('click', closeInstallHelp);
+    installHelp.addEventListener('click', (e) => { if (e.target === installHelp) closeInstallHelp(); });
+    installHelp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeInstallHelp(); } });
+    syncInstall();
+
+    // Save the game for offline play. Only works on a real site (https or localhost).
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    }
+
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    syncFs();
+
+    // Touch devices held upright get a "turn your device" screen. Pause so a quick turn never costs a run.
+    const portrait = window.matchMedia('(orientation: portrait)');
+    const onTurn = () => { if (portrait.matches && GE.touchUI && (GE.state.mode === 'playing' || GE.state.mode === 'tutorial')) GE.game.pause(); };
+    if (portrait.addEventListener) portrait.addEventListener('change', onTurn); else if (portrait.addListener) portrait.addListener(onTurn);
+
+    GE.onTouchUIChange.push(() => {
+      applySettings();
+      syncFs();
+      const inGame = !hud.hidden && GE.state.mode !== 'over';
+      touchControls.hidden = !(GE.touchUI && inGame);
+      GE.game.refreshTutorialText();
+    });
     $('#set-palette').addEventListener('change', (e) => { GE.settings.palette = e.target.value; applySettings(); });
     $('#set-speed').addEventListener('input', (e) => {
       GE.settings.gameSpeed = Number(e.target.value) / 100;
@@ -885,7 +994,7 @@
 
   GE.ui = {
     showMenu, showGame, showPause, hidePause, showOver, updateHUD, tutorialStep, banner, achievement,
-    toggleMute, play, modalOpen: () => !settingsEl.hidden,
+    toggleMute, play, modalOpen: () => !settingsEl.hidden || !$('#install-help').hidden,
   };
 
   buildGuide();

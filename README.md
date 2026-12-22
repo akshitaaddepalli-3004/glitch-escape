@@ -20,9 +20,16 @@ python3 -m http.server 5173
 
 then visit <http://localhost:5173>.
 
+### Install it as an app
+Glitch Escape is a Progressive Web App, so it can be installed for free with no app store. It gets its own icon, opens full screen and works offline.
+
+- **iPhone and iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open the link in Chrome and tap **Install game** on the menu (or **Install app** in Chrome's menu).
+- **Windows, Mac, Chromebook:** open the link in Chrome or Edge and click **Install game** on the menu, or the install icon in the address bar. In Safari on a Mac, choose **File > Add to Dock**.
+
 | Action | Default key | Notes |
 |---|---|---|
-| Move | `WASD` / arrow keys | Drag on touch screens |
+| Move | `WASD` / arrow keys | On phones and tablets, the joystick on the left side |
 | Shield | `Space` | Destroys what it touches. Shield right as you're hit for a **Perfect Parry**. |
 | Dash | `Shift` | Short burst; Byte can't be hurt mid-dash |
 | Data bomb | `E` | Charged by 12 shards dropped by destroyed glitches |
@@ -114,6 +121,18 @@ Real telemetry, not estimates:
 - **Awards earned this run.**
 - An optional plain-text download of the report.
 
+### 9. Built for phones and tablets
+- **Joystick left, buttons right:** the standard layout from console controllers and most mobile games, so each thumb has one job and neither covers Byte. A Swap sides setting flips them.
+- **A forgiving joystick:** it stays in its corner so players build muscle memory, but it reacts to a wide area around it, so a thumb that lands a little outside the ring still steers. Players who want the stick to appear wherever their thumb lands can pick a floating joystick, and the original follow-finger mode is still there.
+- **Buttons that show their own cooldowns:** Shield, Dash and Bomb fill up like a ring while they recharge, so you never have to look away to the bottom bar. On touch screens the keyboard hints and duplicate meters are hidden.
+- **Thumb-sized targets:** the buttons stay well above the 44-point minimum on small phones, with a Bigger buttons setting.
+- **Fits any screen:** the 16:9 stage follows the real visible height of the phone (`100dvh`), stays clear of notches and the home bar, and scales text up on small landscape screens. Menus scroll instead of getting cut off.
+- **Landscape only:** holding the device upright shows a "turn your device" screen and pauses the run.
+- **No accidental browser gestures:** during a run, pinch zoom, double-tap zoom, pull-to-refresh, long-press menus and tap highlights are switched off, while menus can still scroll.
+- **Full screen** on Android and iPad, and optional vibration when you get hit, parry or use a bomb.
+- **Installable:** a web app manifest, home screen icons and a service worker let the game install like an app and run offline. The menu's **Install game** button uses the browser's install prompt where there is one, and shows short steps on iPhone, iPad and Safari on Mac, where there isn't.
+- **Switches automatically:** touch wording appears as soon as you touch the screen and switches back to key names if you press a game key, so an iPad with a keyboard works too.
+
 ---
 
 ## Project structure
@@ -126,7 +145,10 @@ js/character.js     Byte: procedural character renderer (expressions, halo, data
 js/meta.js          Awards, skin unlocks, modifiers, seeded daily challenge
 js/audio.js         Web Audio synth (no sound files)
 js/game.js          Simulation, phases/events/boss, input, canvas rendering, tutorial
-js/ui.js            Menu tabs, hangar, HUD, key remapping, run report, timeline chart
+js/ui.js            Menu tabs, hangar, HUD, key remapping, run report, timeline chart, install button
+manifest.webmanifest  App name, icons, full screen and landscape settings for installing
+sw.js               Service worker: saves the game for offline play
+icons/              App icons (home screen, install, favicon)
 original/           The original Python turtle version, for comparison
 ```
 
@@ -134,3 +156,6 @@ original/           The original Python turtle version, for comparison
 - A small usability study (think-aloud plus a SUS questionnaire) comparing the original and redesigned versions.
 - Gamepad support and a one-switch input mode.
 - An online leaderboard for the daily challenge.
+
+## Updating the installed app
+Installed copies keep the game's files saved for offline play. When you change any file, bump `VERSION` at the top of `sw.js` and the `?v=` numbers in `index.html` (and the matching list in `sw.js`), so players get the new version the next time they open the game online.

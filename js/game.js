@@ -7,6 +7,13 @@
   const ctx = canvas.getContext('2d');
   const TAU = Math.PI * 2;
   let k = 1; // backing-store pixels per logical pixel
+  const JOY_R = 85, JOY_DEAD = 8; // touch joystick radius and dead zone, in logical pixels
+  const JOY_REACH = 2.6; // the corner joystick reacts to touches up to this many radii from its centre
+  // Where the joystick rests: bottom left by default (like most mobile games and controllers),
+  // bottom right when the sides are swapped.
+  const joyBase = () => ({ x: GE.settings.swapSides ? W - 120 : 120, y: H - 115 });
+  const joySide = () => (GE.settings.swapSides ? 'right' : 'left');
+  const onJoySide = (x) => (GE.settings.swapSides ? x > W / 2 : x < W / 2);
 
   // Gameplay randomness goes through rng() so the daily challenge can be seeded.
   // Purely cosmetic randomness (particles, flicker) uses Math.random via frand().
@@ -166,6 +173,39 @@
     return [rand(40, W - 40), rand(60, H - 60)];
   }
 
+  // On touch screens, keep power-ups out from under the joystick and the action buttons,
+  // where a thumb would hide them. This moves the spot without using rng(), so the seeded
+  // daily challenge plays out the same on a phone as on a computer.
+  function touchKeepouts() {
+    if (!GE.touchUI) return [];
+    const zones = [], b = joyBase();
+    zones.push({ x: b.x, y: b.y, r: JOY_R + 70 });
+    const tc = document.getElementById('touch-controls');
+    if (tc && !tc.hidden) {
+      const cr = canvas.getBoundingClientRect(), r = tc.getBoundingClientRect();
+      if (cr.width && r.width) {
+        const sx = W / cr.width, sy = H / cr.height;
+        const x0 = (r.left - cr.left) * sx, y0 = (r.top - cr.top) * sy;
+        const x1 = (r.right - cr.left) * sx, y1 = (r.bottom - cr.top) * sy;
+        zones.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 + 50 });
+      }
+    }
+    return zones;
+  }
+  function clearOfTouchControls(x, y) {
+    for (const z of touchKeepouts()) {
+      const d = dist(x, y, z.x, z.y);
+      if (d >= z.r) continue;
+      // Slide the spot away from the control, toward the middle of the field, until it is clear.
+      let dx = W / 2 - z.x, dy = H / 2 - z.y;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len; dy /= len;
+      x = clamp(z.x + dx * z.r, 40, W - 40);
+      y = clamp(z.y + dy * z.r, 60, H - 60);
+    }
+    return [x, y];
+  }
+
   function chooseType() {
     const roster = diffCfg().roster.filter((t) => {
       if (t === 'spawner') return S.t > 15 && S.glitches.filter((g) => g.type === 'spawner').length < 2;
@@ -197,7 +237,7 @@
       if (S.hp < S.maxHp) pool.push('repair');
       type = pool[(rng() * pool.length) | 0];
     }
-    const [x, y] = spawnPos(160);
+    const [x, y] = clearOfTouchControls(...spawnPos(160));
     const life = permanent ? 9999 : CFG.POWERUP_LIFE;
     S.powerup = { type, x, y, life, max: life, t: 0 };
     if (S.mode === 'playing') S.stats.powerupsSpawned++;
@@ -259,7 +299,12 @@
     if (keys.has('down')) iy += 1;
     if (keys.has('left')) ix -= 1;
     if (keys.has('right')) ix += 1;
-    if (S.touch) {
+    if (S.touch && S.touch.joy) {
+      // Virtual joystick: steer by how far the thumb has slid from where it landed,
+      // so the thumb never has to cover Byte.
+      const dx = S.touch.x - S.touch.ox, dy = S.touch.y - S.touch.oy, d = Math.hypot(dx, dy);
+      if (d > JOY_DEAD) { const f = Math.min(1, (d - JOY_DEAD) / (JOY_R - JOY_DEAD)); ix = (dx / d) * f; iy = (dy / d) * f; }
+    } else if (S.touch) {
       const dx = S.touch.x - p.x, dy = S.touch.y - p.y, d = Math.hypot(dx, dy);
       if (d > 6) { const f = Math.min(1, d / 90); ix = (dx / d) * f; iy = (dy / d) * f; }
     }
@@ -356,6 +401,7 @@
     S.whiteFlash = 0.8;
     shake(1);
     GE.sfx.bomb();
+    GE.vibrate(140);
     if (S.mode === 'playing') S.stats.bombs++;
     unlockAch('bomb');
     floatText(S.player.x, S.player.y - 40, 'DATA BOMB', '#ffffff', 26);
@@ -626,6 +672,7 @@
     S.sliceT = 0.35;
     setExpr('hurt', CFG.INVULN);
     GE.sfx.hit();
+    GE.vibrate(S.hp <= 0 ? [80, 60, 160] : 70);
     burst(p.x, p.y, GE.skinColor(GE.meta.skin(), S.gridT), 26, 300);
     GE.announce(`Hit by ${hitName(type)}. Integrity ${Math.max(0, S.hp)} of ${S.maxHp}.`);
     if (S.hp <= 0) endRun(false);
@@ -640,6 +687,7 @@
     if (!GE.settings.reducedMotion) S.slowmo = 0.22;
     setExpr('happy', 1);
     GE.sfx.parry();
+    GE.vibrate([15, 40, 15]);
     if (S.mode === 'playing') {
       S.stats.parries++;
       const p = pts(50);
@@ -913,11 +961,20 @@
 
   /* --------------------------------------------------------------- tutorial */
 
-  const kbd = (action) => `<kbd>${GE.keyLabel(GE.settings.keys[action])}</kbd>`;
+  const TOUCH_NAMES = { shield: 'Shield', dash: 'Dash', bomb: 'Bomb' };
+  const kbd = (action) => (GE.touchUI
+    ? `the <b>${TOUCH_NAMES[action]}</b> button`
+    : `<kbd>${GE.keyLabel(GE.settings.keys[action])}</kbd>`);
 
   const TUT_STEPS = [
     {
-      text: () => 'Meet <b>Byte</b>, a little data ghost. Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the <kbd>arrow keys</kbd>. On a touch screen, drag your finger.',
+      text: () => (GE.touchUI
+        ? (GE.settings.touchMove === 'follow'
+          ? 'Meet <b>Byte</b>, a little data ghost. Touch the screen and Byte flies toward your finger.'
+          : GE.settings.touchMove === 'floating'
+            ? `Meet <b>Byte</b>, a little data ghost. Put your thumb anywhere on the ${joySide()} side of the screen and slide to steer. The <b>joystick</b> appears under your thumb.`
+            : `Meet <b>Byte</b>, a little data ghost. Steer with the <b>joystick</b> in the bottom ${joySide()} corner. Your thumb doesn't have to be exactly on it.`)
+        : 'Meet <b>Byte</b>, a little data ghost. Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the <kbd>arrow keys</kbd>.'),
       done: () => S.tut.moved > 450,
     },
     {
@@ -967,6 +1024,13 @@
     const text = st.text();
     GE.ui.tutorialStep(i, TUT_STEPS.length, text, !!st.final);
     GE.announce(text.replace(/<[^>]+>/g, ''));
+  }
+
+  // Re-show the current hint, for example after switching between touch and keyboard wording.
+  function refreshTutorialText() {
+    if (S.mode !== 'tutorial' || !S.tut) return;
+    const st = TUT_STEPS[S.tut.step];
+    GE.ui.tutorialStep(S.tut.step, TUT_STEPS.length, st.text(), !!st.final);
   }
 
   function updateTutorial(dt) {
@@ -1893,6 +1957,7 @@
     drawTexts();
     ctx.restore();
     postFX(pal, st);
+    drawJoystick();
   }
 
   /* ------------------------------------------------------------------- input */
@@ -1908,12 +1973,13 @@
     const target = e.target;
     const onControl = target && target.matches && target.matches('button, select, input[type=range], input[type=checkbox]');
     if (KEYMAP[e.code]) {
-      if (isActive()) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
+      if (isActive()) { keys.add(KEYMAP[e.code]); e.preventDefault(); if (e.isTrusted) GE.setTouchUI(false); }
       return;
     }
     const code = GE.normKey(e.code), K = GE.settings.keys;
     if (isActive() && (code === K.shield || code === K.dash || code === K.bomb)) {
       e.preventDefault();
+      if (e.isTrusted) GE.setTouchUI(false);
       if (e.repeat) return;
       if (code === K.shield) activateShield();
       else if (code === K.dash) doDash();
@@ -1954,19 +2020,71 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (isTouch) GE.setTouchUI(true);
     if (!isActive()) return;
     const q = toLogical(e);
-    if (S.powerup && dist(q.x, q.y, S.powerup.x, S.powerup.y) < 44) { collectPowerup(); return; }
-    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-      S.touch = q;
-      canvas.setPointerCapture(e.pointerId);
+    if (S.powerup && dist(q.x, q.y, S.powerup.x, S.powerup.y) < (isTouch ? 64 : 44)) { collectPowerup(); return; }
+    if (isTouch && !S.touch) {
+      // Only the first finger on the field steers; other fingers are free for the buttons.
+      const mode = GE.settings.touchMove;
+      const b = joyBase();
+      if (mode === 'follow') S.touch = { id: e.pointerId, x: q.x, y: q.y };
+      else if (mode === 'floating') {
+        // Floating joystick: a thumb anywhere on the joystick's half of the screen
+        // grabs it, and the stick appears under the thumb.
+        if (!onJoySide(q.x)) return;
+        const near = dist(q.x, q.y, b.x, b.y) <= JOY_R;
+        S.touch = { id: e.pointerId, joy: true, x: q.x, y: q.y, ox: near ? b.x : q.x, oy: near ? b.y : q.y };
+      } else {
+        // Default joystick: it never leaves its corner, but it listens to a wide area around it,
+        // so a thumb that lands a little outside the ring still steers.
+        // On the ring, steering is measured from the stick's centre, like a real stick.
+        // Just outside it, steering is measured from where the thumb landed, so Byte doesn't lurch.
+        const d = dist(q.x, q.y, b.x, b.y);
+        if (d > JOY_R * JOY_REACH || !onJoySide(q.x)) return;
+        const onStick = d <= JOY_R;
+        S.touch = { id: e.pointerId, joy: true, x: q.x, y: q.y, bx: b.x, by: b.y,
+          ox: onStick ? b.x : q.x, oy: onStick ? b.y : q.y };
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignored */ }
       e.preventDefault();
     }
   });
-  canvas.addEventListener('pointermove', (e) => { if (S.touch) S.touch = toLogical(e); });
-  const endTouch = () => { S.touch = null; };
+  canvas.addEventListener('pointermove', (e) => {
+    if (!S.touch || e.pointerId !== S.touch.id) return;
+    const q = toLogical(e);
+    // The stick's base stays where the thumb first landed. Sliding past the edge just keeps
+    // the knob pinned to the rim at full speed, so the joystick never wanders across the screen.
+    S.touch.x = q.x; S.touch.y = q.y;
+  });
+  const endTouch = (e) => { if (S.touch && e.pointerId === S.touch.id) S.touch = null; };
   canvas.addEventListener('pointerup', endTouch);
   canvas.addEventListener('pointercancel', endTouch);
+
+  function drawJoystick() {
+    if (!GE.touchUI || !isActive()) return;
+    let t = S.touch;
+    if (GE.settings.touchMove !== 'follow') {
+      // When nobody is steering, the stick rests in its corner so players know where it is.
+      if (!t || !t.joy) { const b = joyBase(); t = { ox: b.x, oy: b.y, x: b.x, y: b.y, idle: true }; }
+    } else return;
+    const hc = GE.settings.highContrast;
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.lineWidth = 2.5;
+    if (t.idle && !hc) ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = hc ? '#ffffff' : 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = hc ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.05)';
+    // The ring is drawn at the stick's resting spot when it has one, even if steering
+    // is measured from where the thumb landed.
+    const cx = t.bx !== undefined ? t.bx : t.ox, cy = t.by !== undefined ? t.by : t.oy;
+    ctx.beginPath(); ctx.arc(cx, cy, JOY_R, 0, TAU); ctx.fill(); ctx.stroke();
+    const dx = t.x - t.ox, dy = t.y - t.oy, d = Math.hypot(dx, dy), f = d > JOY_R ? JOY_R / d : 1;
+    ctx.fillStyle = hc ? '#ffffff' : 'rgba(255,255,255,0.4)';
+    ctx.beginPath(); ctx.arc(cx + dx * f, cy + dy * f, 30, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
 
   /* -------------------------------------------------------------------- loop */
 
@@ -1986,9 +2104,12 @@
   }
 
   GE.game = {
+    refreshTutorialText,
     startRun, startTutorial, finishTutorial, toMenu,
     pause, resume, togglePause, activateShield, doDash, detonateBomb,
     begin() { requestAnimationFrame(frame); },
+    // Test hook: where a power-up aimed at (x, y) would really land on this screen.
+    powerupSpot: (x, y) => clearOfTouchControls(x, y),
     // Test hook: advance the simulation by a number of 60 fps frames.
     step(frames) {
       for (let i = 0; i < (frames || 1); i++) {

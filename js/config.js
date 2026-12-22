@@ -221,10 +221,32 @@ GE.settings = Object.assign({
   adaptive: true,
   allowBlackout: true,
   autoDash: false,
-  difficulty: 'Medium',
+  difficulty: 'Easy', // new players start on Easy; the menu remembers their last choice after that
   mods: [],
+  touchMove: 'joystick', // 'joystick' (stays in the corner, wide touch area), 'floating' (appears under your thumb) or 'follow'
+  swapSides: false, // false: joystick left, buttons right
+  bigButtons: false,
+  vibration: true,
 }, GE.store.load('glitchEscape.settings', {}));
 GE.settings.keys = Object.assign(GE.defaultKeys(), GE.settings.keys || {});
+if (!['joystick', 'floating', 'follow'].includes(GE.settings.touchMove)) GE.settings.touchMove = 'joystick';
 GE.saveSettings = () => GE.store.save('glitchEscape.settings', GE.settings);
+
+// Touch devices (phones, tablets) get on-screen controls and touch wording instead of key names.
+// It switches on as soon as someone touches the screen, and off again if they press a game key,
+// so an iPad with a keyboard attached still shows the right hints.
+const mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+GE.touchUI = mq('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !mq('(any-pointer: fine)'));
+GE.onTouchUIChange = [];
+GE.setTouchUI = (on) => {
+  if (GE.touchUI === on) return;
+  GE.touchUI = on;
+  document.body.classList.toggle('touch', on);
+  GE.onTouchUIChange.forEach((fn) => fn(on));
+};
+GE.canVibrate = typeof navigator.vibrate === 'function';
+GE.vibrate = (pattern) => {
+  if (GE.canVibrate && GE.settings.vibration && GE.touchUI) { try { navigator.vibrate(pattern); } catch (e) { /* ignored */ } }
+};
 
 GE.palette = () => GE.PALETTES[GE.settings.palette] || GE.PALETTES.neon;

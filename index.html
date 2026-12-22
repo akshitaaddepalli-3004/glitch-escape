@@ -6,7 +6,15 @@
   <title>Glitch Escape</title>
   <meta name="description" content="A neon survival game built around accessible, player-centered design. Guide Byte the data ghost through three phases of a collapsing system and reach the exit.">
   <meta name="theme-color" content="#05050b">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <!-- Installable app: home screen icon, full screen, works offline. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Glitch Escape">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <main id="stage" aria-label="Glitch Escape">
@@ -79,13 +87,17 @@
     </div>
 
     <div id="touch-controls" class="touch-controls" hidden>
-      <button id="touch-dash" class="touch-btn" style="--c:var(--c-player)" aria-label="Dash">Dash</button>
-      <button id="touch-bomb" class="touch-btn" style="--c:#ffffff" aria-label="Data bomb">Bomb</button>
-      <button id="touch-shield" class="touch-btn big" style="--c:var(--c-shield)" aria-label="Activate shield">Shield</button>
+      <button id="touch-dash" class="touch-btn" style="--c:var(--c-player)" aria-label="Dash"><span>Dash</span><small></small></button>
+      <button id="touch-bomb" class="touch-btn" style="--c:#ffffff" aria-label="Data bomb"><span>Bomb</span><small></small></button>
+      <button id="touch-shield" class="touch-btn big" style="--c:var(--c-shield)" aria-label="Activate shield"><span>Shield</span><small></small></button>
     </div>
 
     <!-- Main menu -->
     <section id="screen-menu" class="screen" aria-labelledby="logo">
+      <div class="menu-corner">
+        <button id="btn-install" class="btn small" type="button" hidden><span>Install game</span></button>
+        <button id="btn-fullscreen" class="btn small ghost" type="button" aria-pressed="false" hidden><span>Full screen</span></button>
+      </div>
       <div class="menu">
         <div class="menu-main">
           <div class="brand">
@@ -257,9 +269,27 @@
           </div>
         </div>
 
+        <div class="touch-only">
+          <h3 class="set-head">Touch controls</h3>
+          <div class="settings-grid">
+            <div class="setting col">
+              <label for="set-touchmove"><b>Movement</b></label>
+              <select id="set-touchmove">
+                <option value="joystick">Joystick: stays in the corner</option>
+                <option value="floating">Floating joystick: appears under your thumb</option>
+                <option value="follow">Follow finger: Byte flies to where you touch</option>
+              </select>
+              <small>The corner joystick also reacts when your thumb lands a little outside it, so you don't have to hit it exactly.</small>
+            </div>
+            <label class="setting"><input type="checkbox" id="set-swapsides"><span><b>Swap sides</b><small>Puts the joystick on the right and the Shield, Dash and Bomb buttons on the left.</small></span></label>
+            <label class="setting"><input type="checkbox" id="set-bigbuttons"><span><b>Bigger buttons</b><small>Makes the on-screen buttons larger and easier to hit.</small></span></label>
+            <label class="setting"><input type="checkbox" id="set-vibration"><span><b>Vibration</b><small>A short buzz when you get hit, parry or use a bomb.</small></span></label>
+          </div>
+        </div>
+
         <h3 class="set-head">Controls &amp; sound</h3>
         <div class="settings-grid">
-          <div class="setting col">
+          <div class="setting col keys-only">
             <b>Key bindings</b>
             <div class="binds">
               <span>Shield</span><button class="btn small bind" data-action="shield"></button>
@@ -281,17 +311,32 @@
       </div>
     </div>
 
+    <!-- How to install on devices that have no install prompt (iPhone, iPad, Safari on Mac) -->
+    <div id="install-help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <div class="panel narrow install-card">
+        <h2 id="install-title" class="title small">Install Glitch Escape</h2>
+        <ol id="install-steps" class="install-steps"></ol>
+        <p class="hint">It gets its own icon, opens full screen without the browser bars and works offline.</p>
+        <button id="btn-install-close" class="btn primary" type="button"><span>Got it</span></button>
+      </div>
+    </div>
+
     <div id="toast" class="toast" aria-hidden="true" hidden></div>
     <div id="ach-toast" class="ach-toast" aria-hidden="true" hidden><span class="ach-icon">★</span><div><small>Award unlocked</small><b id="ach-name"></b></div></div>
   </main>
 
+ <div id="rotate" class="rotate" aria-live="polite">
+    <div class="rotate-phone" aria-hidden="true"></div>
+    <p><b>Turn your device sideways</b>Glitch Escape plays in landscape. If a run was going, it is paused.</p>
+  </div>
+
   <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="js/config.js?v=7"></script>
-  <script src="js/character.js?v=7"></script>
-  <script src="js/meta.js?v=7"></script>
-  <script src="js/audio.js?v=7"></script>
-  <script src="js/game.js?v=7"></script>
-  <script src="js/ui.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/character.js?v=8"></script>
+  <script src="js/meta.js?v=8"></script>
+  <script src="js/audio.js?v=8"></script>
+  <script src="js/game.js?v=8"></script>
+  <script src="js/ui.js?v=8"></script>
 </body>
 </html>
