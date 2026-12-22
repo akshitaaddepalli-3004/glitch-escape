@@ -684,7 +684,7 @@ kbd {
 /* Phones in landscape: the stage is very small, so scale up much more.
    Menus switch to one column and scroll, so nothing has to shrink to fit. */
 @media (max-height: 540px) {
-  .touch { --hud-s: 2.3; --menu-s: 1.8; --btn-s: 1.8; }
+  .touch { --hud-s: 1.7; --menu-s: 1.5; --btn-s: 1.4; }
   .touch .hud-mods { display: none; }
   .touch .touch-controls { right: 1.1em; bottom: 0.9em; gap: 0.8em; }
   .touch.swap-sides .touch-controls { left: 1.1em; right: auto; }

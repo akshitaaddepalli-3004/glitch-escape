@@ -32,7 +32,7 @@ Glitch Escape is a Progressive Web App, so it can be installed for free with no 
 | Move | `WASD` / arrow keys | On phones and tablets, the joystick on the left side |
 | Shield | `Space` | Destroys what it touches. Shield right as you're hit for a **Perfect Parry**. |
 | Dash | `Shift` | Short burst; Byte can't be hurt mid-dash |
-| Data bomb | `E` | Charged by 12 shards dropped by destroyed glitches |
+| Data bomb | `E` | Charged by 10 shards dropped by destroyed glitches |
 | Pause · Restart · Mute | `P` · `R` · `M` | The game also auto-pauses when you switch away |
 
 Shield, Dash and Data bomb can be **remapped** in Settings.
@@ -126,6 +126,7 @@ Real telemetry, not estimates:
 - **A forgiving joystick:** it stays in its corner so players build muscle memory, but it reacts to a wide area around it, so a thumb that lands a little outside the ring still steers. Players who want the stick to appear wherever their thumb lands can pick a floating joystick, and the original follow-finger mode is still there.
 - **Buttons that show their own cooldowns:** Shield, Dash and Bomb fill up like a ring while they recharge, so you never have to look away to the bottom bar. On touch screens the keyboard hints and duplicate meters are hidden.
 - **Thumb-sized targets:** the buttons stay well above the 44-point minimum on small phones, with Bigger buttons and Interface size settings.
+- **Zoomed in on phones:** a phone screen is small, so its playing field is zoomed in about 30%. Byte, the glitches and the hazards are bigger, while the HUD and buttons stay compact. Speeds and the number of glitches scale with the field, so the game plays the same.
 - **Uses the whole screen:** on touch screens the playing field takes the screen's shape instead of leaving black bars. It grows sideways on phones (wider than 16:9) and downward on iPads (taller than 16:9), so Byte and the glitches keep their size and there is just more room. The HUD and buttons stay clear of the notch.
 - **Fits any screen:** the 16:9 stage follows the real visible height of the phone (`100dvh`), stays clear of notches and the home bar, and scales the HUD, menus and buttons up on phones and tablets so everything stays readable. Menus scroll instead of getting cut off.
 - **Menus in any orientation, runs in landscape:** the menu, settings and run report fill the screen even when the device is upright, so nobody is turned away on the first screen. Starting a run upright shows a "turn your device" screen, and the run begins the moment the device is turned. Turning upright mid-run pauses it.

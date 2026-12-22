@@ -35,9 +35,9 @@ GE.CFG = {
   DASH_TIME: 0.16,
   DASH_IFRAMES: 0.24,
   DASH_COOLDOWN: 1.3,
-  SHARDS_FOR_BOMB: 12,
+  SHARDS_FOR_BOMB: 10,
   POWERUP_EVERY: 9,
-  POWERUP_CHANCE: 0.7,
+  POWERUP_CHANCE: 1, // a power-up arrives every POWERUP_EVERY seconds when none is on screen
   POWERUP_LIFE: 7,
   WARP_TIME: 5,
   WARP_FACTOR: 0.45,
@@ -82,7 +82,7 @@ GE.GLITCH_INFO = {
   splitter: { name: 'Splitter', desc: 'Breaks into two smaller pieces when shielded.' },
   spawner: { name: 'Nest', desc: 'Takes 5 shield hits. Spawns Static over time.' },
   mimic: { name: 'Mimic', desc: 'Mirrors your position across the screen.' },
-  boss: { name: 'Kernel', desc: 'The boss. Fires rings of packets and splits when shielded.' },
+  boss: { name: 'Kernel', desc: 'The boss. Shield into it to damage it. A data bomb or a Purge hits it twice as hard. Fires rings of packets and splits when shielded.' },
 };
 
 GE.EVENT_INFO = {

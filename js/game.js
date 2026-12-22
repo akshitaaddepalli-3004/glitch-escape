@@ -4,6 +4,7 @@
 
   const { CFG } = GE;
   let W = GE.W, H = GE.H; // the field can change shape on touch screens, see fitField()
+  let FS = 1; // field scale: below 1 on phones, where the field is zoomed in (see fitField)
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const TAU = Math.PI * 2;
@@ -11,7 +12,7 @@
   // Touch joystick size, in field units. Phones show the field much smaller, so the stick is
   // drawn larger there to stay a comfortable size under the thumb.
   const phoneMQ = window.matchMedia('(max-height: 540px)');
-  const joyScale = () => (phoneMQ.matches ? 1.4 : 1);
+  const joyScale = () => (phoneMQ.matches ? 0.95 : 1);
   let JOY_R = 85;
   const JOY_DEAD = 8;
   const JOY_REACH = 2.6; // the corner joystick reacts to touches up to this many radii from its centre
@@ -24,9 +25,11 @@
   document.body.appendChild(insetProbe);
 
   // Phones are wider than 16:9 and iPads are taller. On touch screens held sideways, the playing
-  // field takes the shape of the space the game really has (screen minus browser bars and the home
-  // bar), so there are no black bars. The short side stays 720 (wide screens) or the long side 1280
-  // (tall screens), so nothing changes size. Only done between runs, never during one.
+  // field takes the shape of the space the game really has, so there are no black bars. The short
+  // side is 720 (wide screens) or the long side 1280 (tall screens).
+  // Phones also zoom in: their field is only 560 tall, so Byte, glitches and hazards are drawn
+  // about 30% bigger. To keep the game playing the same, speeds shrink with the field (FS) and the
+  // number of glitches follows the field's area. Only done between runs, never during one.
   function fitField(force) {
     JOY_R = 85 * joyScale();
     if (!GE.fieldCanWiden) return;
@@ -34,8 +37,10 @@
     if (window.innerWidth <= window.innerHeight) return; // upright: keep the last landscape shape
     const h = window.innerHeight; // held sideways the stage runs under the home bar too
     const aspect = Math.min(2.4, Math.max(4 / 3, window.innerWidth / Math.max(1, h)));
-    const w = aspect >= 16 / 9 ? Math.round(720 * aspect) : 1280;
-    const fh = aspect >= 16 / 9 ? 720 : Math.round(1280 / aspect);
+    const base = phoneMQ.matches ? 560 : 720;
+    const w = aspect >= 16 / 9 ? Math.round(base * aspect) : 1280;
+    const fh = aspect >= 16 / 9 ? base : Math.round(1280 / aspect);
+    FS = base / 720;
     if (w === W && fh === H) return;
     W = w; H = fh; GE.W = w; GE.H = fh; GE.ASPECT = aspect;
     vignette = null;
@@ -121,7 +126,7 @@
       effects: { warp: 0, mult: 0 },
       combo: 0, comboT: 0,
       shake: 0, flash: 0, whiteFlash: 0, sliceT: 0,
-      spawnTimer: 0, powerTimer: CFG.POWERUP_EVERY * 0.6,
+      spawnTimer: 0, powerTimer: CFG.POWERUP_EVERY * 0.6, powerBag: [], bossPowerFlip: false,
       lastSec: -1, touch: null, gridT: 0,
       phase: 0, schedule: [], event: null, boss: null, bossDefeated: false,
       portal: null, escapeT: 0, escapeBonus: 0,
@@ -158,12 +163,15 @@
       if (S.mods.includes('overclock')) m *= 1.25;
     }
     if (S.effects.warp > 0) m *= CFG.WARP_FACTOR;
-    return m;
+    return m * FS;
   }
-  const hazardMul = () => (S.effects.warp > 0 ? CFG.WARP_FACTOR : 1);
+  const hazardMul = () => (S.effects.warp > 0 ? CFG.WARP_FACTOR : 1) * FS;
+  // Glitch count scales with the field's area compared with a 1280x720 computer screen,
+  // so a zoomed-in phone field isn't more crowded and a taller iPad field isn't emptier.
+  const densityMul = () => Math.min(1.2, Math.max(0.65, (W * H) / (1280 * 720)));
 
   function targetCount() {
-    let n = diffCfg().count + S.corr + Math.floor(S.t / diffCfg().ramp);
+    let n = Math.round((diffCfg().count + S.corr + Math.floor(S.t / diffCfg().ramp)) * densityMul());
     if (S.mods.includes('swarm')) n += 4;
     n -= S.assist.level * 2;
     if (S.event && S.event.stage === 'active') n -= 2; // fairness: fewer enemies while a hazard is live
@@ -274,12 +282,26 @@
     }
   }
 
-  function spawnPowerup(type, permanent) {
-    if (!type) {
-      const pool = ['repair', 'warp', 'purge', 'mult'];
-      if (S.hp < S.maxHp) pool.push('repair');
-      type = pool[(rng() * pool.length) | 0];
+  // Power-ups come from a shuffled bag, so every type shows up once before any repeats
+  // (no more runs without a single Purge). During the Kernel fight, Purge comes up every other time,
+  // since its shockwave and the data bomb are the strongest ways to hurt the Kernel.
+  function nextPowerupType() {
+    if (S.boss) {
+      S.bossPowerFlip = !S.bossPowerFlip;
+      if (S.bossPowerFlip) return 'purge';
     }
+    if (!S.powerBag.length) {
+      const bag = ['purge', 'warp', 'mult', 'repair'];
+      for (let i = bag.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      S.powerBag = bag;
+    }
+    // When Byte is hurt, a Repair still in the bag comes out first.
+    if (S.hp < S.maxHp && S.powerBag.includes('repair')) { S.powerBag.splice(S.powerBag.indexOf('repair'), 1); return 'repair'; }
+    return S.powerBag.shift();
+  }
+
+  function spawnPowerup(type, permanent) {
+    if (!type) type = nextPowerupType();
     const [x, y] = clearOfTouchControls(...spawnPos(160));
     const life = permanent ? 9999 : CFG.POWERUP_LIFE;
     S.powerup = { type, x, y, life, max: life, t: 0 };
@@ -289,7 +311,7 @@
   function dropShards(x, y, n) {
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU), s = rand(60, 160);
-      S.shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 8, spin: rand(0, TAU) });
+      S.shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 12, spin: rand(0, TAU) });
     }
   }
 
@@ -365,8 +387,8 @@
       S.ghosts.push({ x: p.x, y: p.y, life: 0.25, lean: p.lean });
     } else {
       const inp = inputVector();
-      p.vx += inp.x * CFG.PLAYER_ACCEL * dt;
-      p.vy += inp.y * CFG.PLAYER_ACCEL * dt;
+      p.vx += inp.x * CFG.PLAYER_ACCEL * FS * dt;
+      p.vy += inp.y * CFG.PLAYER_ACCEL * FS * dt;
       const fr = Math.exp(-CFG.PLAYER_FRICTION * dt);
       p.vx *= fr; p.vy *= fr;
     }
@@ -420,8 +442,8 @@
     let d = dir || inputVector();
     if (!d.x && !d.y) d = Math.hypot(p.look.x, p.look.y) > 0.2 ? p.look : { x: 0, y: -1 };
     const l = Math.hypot(d.x, d.y) || 1;
-    p.vx = (d.x / l) * CFG.DASH_SPEED;
-    p.vy = (d.y / l) * CFG.DASH_SPEED;
+    p.vx = (d.x / l) * CFG.DASH_SPEED * FS;
+    p.vy = (d.y / l) * CFG.DASH_SPEED * FS;
     p.look = { x: d.x / l, y: d.y / l };
     S.dashT = CFG.DASH_TIME;
     S.dashIframe = CFG.DASH_IFRAMES;
@@ -850,7 +872,7 @@
       s.life -= dt;
       s.spin += dt * 4;
       const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1;
-      if (d < 130) { s.vx += (dx / d) * 1400 * dt; s.vy += (dy / d) * 1400 * dt; }
+      if (d < 210) { s.vx += (dx / d) * 1600 * dt; s.vy += (dy / d) * 1600 * dt; } // shards drift to Byte
       const f = Math.exp(-3 * dt);
       s.vx *= f; s.vy *= f;
       s.x = clamp(s.x + s.vx * dt, 8, W - 8);
@@ -956,6 +978,8 @@
     const g = makeGlitch('boss', x, y, 2.5);
     S.glitches.push(g);
     S.boss = g;
+    // Bring the first Kernel-fight power-up (a Purge) in quickly.
+    S.powerTimer = Math.min(S.powerTimer, 3);
     GE.sfx.boss();
   }
 
@@ -1056,7 +1080,7 @@
       done: () => S.tut.flags.dodges >= 2,
     },
     {
-      text: () => `You're ready. Survive three phases (<b>Boot</b>, <b>Storm</b> and <b>Kernel Panic</b>), then reach the <b>exit portal</b>. Destroyed glitches drop shards; collect 12 for a data bomb (${kbd('bomb')}).`,
+      text: () => `You're ready. Survive three phases (<b>Boot</b>, <b>Storm</b> and <b>Kernel Panic</b>), then reach the <b>exit portal</b>. Destroyed glitches drop shards; collect ${CFG.SHARDS_FOR_BOMB} for a data bomb (${kbd('bomb')}).`,
       final: true,
     },
   ];
