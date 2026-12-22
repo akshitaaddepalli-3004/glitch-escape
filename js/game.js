@@ -32,8 +32,7 @@
     if (!GE.fieldCanWiden) return;
     if (!force && (S.mode === 'playing' || S.mode === 'paused' || S.mode === 'tutorial')) return;
     if (window.innerWidth <= window.innerHeight) return; // upright: keep the last landscape shape
-    const cs = getComputedStyle(insetProbe);
-    const h = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const h = window.innerHeight; // held sideways the stage runs under the home bar too
     const aspect = Math.min(2.4, Math.max(4 / 3, window.innerWidth / Math.max(1, h)));
     const w = aspect >= 16 / 9 ? Math.round(720 * aspect) : 1280;
     const fh = aspect >= 16 / 9 ? 720 : Math.round(1280 / aspect);
@@ -45,13 +44,17 @@
   }
   window.addEventListener('resize', () => fitField(false));
   function safeInset(side) {
-    const px = parseFloat(getComputedStyle(insetProbe)[side === 'left' ? 'paddingLeft' : 'paddingRight']) || 0;
+    const prop = { left: 'paddingLeft', right: 'paddingRight', bottom: 'paddingBottom' }[side];
+    const px = parseFloat(getComputedStyle(insetProbe)[prop]) || 0;
     const w = canvas.getBoundingClientRect().width;
     return w ? (px * W) / w : 0;
   }
   const joyBase = () => (GE.settings.swapSides
-    ? { x: W - 120 * joyScale() - safeInset('right'), y: H - 115 * joyScale() }
-    : { x: 120 * joyScale() + safeInset('left'), y: H - 115 * joyScale() });
+    ? { x: W - joyEdge() - safeInset('right') * 0.6, y: H - 115 * joyScale() - safeInset('bottom') }
+    : { x: joyEdge() + safeInset('left') * 0.6, y: H - 115 * joyScale() - safeInset('bottom') });
+  // Distance from the screen edge to the stick's centre: close to the edge on phones, where thumbs
+  // rest near the side, and a little further in on tablets.
+  function joyEdge() { return phoneMQ.matches ? JOY_R + 18 : 120; }
   const joySide = () => (GE.settings.swapSides ? 'right' : 'left');
   const onJoySide = (x) => (GE.settings.swapSides ? x > W / 2 : x < W / 2);
 

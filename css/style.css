@@ -699,9 +699,16 @@ kbd {
    is sized to the phone, see GE.ASPECT), and only the HUD, buttons and menus step in by the safe area. */
 body.touch { padding-left: 0; padding-right: 0; }
 .touch #stage { --avail-w: 100vw; }
+/* Held sideways, the stage also runs under the home bar at the bottom. */
+@media (orientation: landscape) {
+  body.touch { padding-top: 0; padding-bottom: 0; }
+  .touch #stage { --avail-h: 100dvh; }
+  .touch .screen { padding-bottom: env(safe-area-inset-bottom); }
+  .touch .hud-bottom { bottom: calc(1em + env(safe-area-inset-bottom)); }
+}
 .touch .hud-top { left: calc(1em + env(safe-area-inset-left)); right: calc(1em + env(safe-area-inset-right)); }
 .touch .hud-pause { right: calc(0.9em + env(safe-area-inset-right)); }
-.touch .touch-controls { margin-right: env(safe-area-inset-right); }
+.touch .touch-controls { margin-right: env(safe-area-inset-right); margin-bottom: env(safe-area-inset-bottom); }
 .touch.swap-sides .touch-controls { margin-right: 0; margin-left: env(safe-area-inset-left); }
 .touch .menu-corner { right: calc(1.4em + env(safe-area-inset-right)); }
 .touch .screen { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
