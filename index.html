@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Glitch Escape">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
   <main id="stage" aria-label="Glitch Escape">
@@ -147,12 +147,12 @@
           </div>
         </div>
 
-        <aside class="menu-side panel" aria-label="Scores, guide, hangar and awards">
+        <aside class="menu-side panel" aria-label="Scores, guide, hangar and achievements">
           <div class="tabs" role="tablist" aria-label="Menu panels">
             <button role="tab" id="tab-scores" aria-controls="panel-scores" aria-selected="true">Scores</button>
             <button role="tab" id="tab-guide" aria-controls="panel-guide" aria-selected="false" tabindex="-1">Guide</button>
             <button role="tab" id="tab-hangar" aria-controls="panel-hangar" aria-selected="false" tabindex="-1">Hangar</button>
-            <button role="tab" id="tab-awards" aria-controls="panel-awards" aria-selected="false" tabindex="-1">Awards <span id="awards-count" class="count"></span></button>
+            <button role="tab" id="tab-awards" aria-controls="panel-awards" aria-selected="false" tabindex="-1">Achievements <span id="awards-count" class="count"></span></button>
           </div>
 
           <div id="panel-scores" role="tabpanel" aria-labelledby="tab-scores" class="tabpanel">
@@ -176,11 +176,11 @@
           <div id="panel-hangar" role="tabpanel" aria-labelledby="tab-hangar" class="tabpanel" hidden>
             <h2>Choose your ghost</h2>
             <div id="skins" class="skins" role="radiogroup" aria-label="Character color"></div>
-            <p class="hint">Unlock more colors by earning awards. Colors are cosmetic only. Enemies keep their own colors and shapes, so they stay easy to tell apart.</p>
+            <p class="hint">Unlock more colors by earning achievements. Colors are cosmetic only. Glitches keep their own colors and shapes, so they stay easy to tell apart.</p>
           </div>
 
           <div id="panel-awards" role="tabpanel" aria-labelledby="tab-awards" class="tabpanel" hidden>
-            <h2>Awards</h2>
+            <h2>Achievements</h2>
             <ul id="awards" class="awards"></ul>
           </div>
         </aside>
@@ -191,7 +191,7 @@
     <section id="screen-pause" class="screen" hidden aria-labelledby="pause-title">
       <div class="panel narrow">
         <h2 id="pause-title" class="title">Paused</h2>
-        <p class="hint">The game also pauses on its own when you switch tabs or windows.</p>
+        <p class="hint">The game also pauses on its own when you switch to another tab, window or app.</p>
         <div class="actions">
           <button id="btn-resume" class="btn primary"><span>Resume</span><kbd>P</kbd></button>
           <button id="btn-restart" class="btn"><span>Restart run</span><kbd>R</kbd></button>
@@ -216,7 +216,7 @@
             <span id="over-best" class="chip gold" hidden>New high score</span>
           </div>
         </div>
-        <ul id="over-ach" class="ach-chips" aria-label="Awards earned this run" hidden></ul>
+        <ul id="over-ach" class="ach-chips" aria-label="Achievements earned this run" hidden></ul>
         <dl id="over-stats" class="stats"></dl>
         <figure class="timeline">
           <figcaption>
@@ -253,14 +253,14 @@
               <option value="neon">Neon (default)</option>
               <option value="colorblind">Color-blind safe (Okabe–Ito)</option>
             </select>
-            <small>Every enemy also has its own shape, so you never have to rely on color alone.</small>
+            <small>Every glitch also has its own shape, so you never have to rely on color alone.</small>
           </div>
         </div>
 
         <h3 class="set-head">Challenge &amp; assists</h3>
         <div class="settings-grid">
           <label class="setting"><input type="checkbox" id="set-adaptive"><span><b>Adaptive difficulty</b><small>Eases off after repeated hits and ramps up when you are cruising. Your run report always shows when it kicked in.</small></span></label>
-          <label class="setting"><input type="checkbox" id="set-autodash"><span><b>Auto-dash</b><small>Byte dodges by itself when something is about to hit and Dash is ready. Useful if pressing several keys at once is hard.</small></span></label>
+          <label class="setting"><input type="checkbox" id="set-autodash"><span><b>Auto-dash</b><small>Byte dodges by itself when something is about to hit and Dash is ready. Useful if pressing several keys or buttons at once is hard.</small></span></label>
           <label class="setting"><input type="checkbox" id="set-blackout"><span><b>Blackout events</b><small>Turn this off to replace Blackout, which limits your vision, with a Firewall.</small></span></label>
           <div class="setting col">
             <label for="set-speed"><b>Game speed</b> <output id="out-speed">100%</output></label>
@@ -282,8 +282,17 @@
               <small>The corner joystick also reacts when your thumb lands a little outside it, so you don't have to hit it exactly.</small>
             </div>
             <label class="setting"><input type="checkbox" id="set-swapsides"><span><b>Swap sides</b><small>Puts the joystick on the right and the Shield, Dash and Bomb buttons on the left.</small></span></label>
+            <div class="setting col">
+              <label for="set-uisize"><b>Interface size</b></label>
+              <select id="set-uisize">
+                <option value="standard">Standard</option>
+                <option value="large">Large</option>
+                <option value="xl">Extra large</option>
+              </select>
+              <small>Makes text, the HUD and the buttons bigger on this device.</small>
+            </div>
             <label class="setting"><input type="checkbox" id="set-bigbuttons"><span><b>Bigger buttons</b><small>Makes the on-screen buttons larger and easier to hit.</small></span></label>
-            <label class="setting"><input type="checkbox" id="set-vibration"><span><b>Vibration</b><small>A short buzz when you get hit, parry or use a bomb.</small></span></label>
+            <label class="setting"><input type="checkbox" id="set-vibration"><span><b>Vibration</b><small>A short buzz when you get hit, parry or use a data bomb.</small></span></label>
           </div>
         </div>
 
@@ -302,10 +311,10 @@
           <div class="setting col">
             <label for="set-volume"><b>Sound volume</b> <output id="out-volume">50%</output></label>
             <input type="range" id="set-volume" min="0" max="100" step="5">
-            <small>Press <kbd>M</kbd> at any time to mute.</small>
+            <small class="keys-only">Press <kbd>M</kbd> at any time to mute.</small>
             <b class="mt">Progress</b>
             <button id="btn-reset" class="btn small danger">Reset all progress</button>
-            <small>Clears scores, corruption, awards and unlocked colors. Training will play again.</small>
+            <small>Clears scores, corruption, achievements and unlocked colors. Training will play again.</small>
           </div>
         </div>
       </div>
@@ -322,7 +331,7 @@
     </div>
 
     <div id="toast" class="toast" aria-hidden="true" hidden></div>
-    <div id="ach-toast" class="ach-toast" aria-hidden="true" hidden><span class="ach-icon">★</span><div><small>Award unlocked</small><b id="ach-name"></b></div></div>
+    <div id="ach-toast" class="ach-toast" aria-hidden="true" hidden><span class="ach-icon">★</span><div><small>Achievement unlocked</small><b id="ach-name"></b></div></div>
   </main>
 
  <div id="rotate" class="rotate" aria-live="polite">
@@ -332,11 +341,11 @@
 
   <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="js/config.js?v=9"></script>
-  <script src="js/character.js?v=9"></script>
-  <script src="js/meta.js?v=9"></script>
-  <script src="js/audio.js?v=9"></script>
-  <script src="js/game.js?v=9"></script>
-  <script src="js/ui.js?v=9"></script>
+  <script src="js/config.js?v=10"></script>
+  <script src="js/character.js?v=10"></script>
+  <script src="js/meta.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/game.js?v=10"></script>
+  <script src="js/ui.js?v=10"></script>
 </body>
 </html>

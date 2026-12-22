@@ -51,7 +51,7 @@ GE.DIFFICULTIES = {
   Hard: {
     count: 12, speed: 1.2, ramp: 12, gap: 160, rain: 0.08, bossHp: 10,
     roster: ['normal', 'homer', 'orbiter', 'dasher', 'splitter', 'spawner', 'mimic'],
-    desc: 'Every enemy type, including Nests and Mimics.',
+    desc: 'Every glitch type, including Nests and Mimics.',
   },
 };
 
@@ -75,7 +75,7 @@ GE.EVENT_INFO = {
 };
 
 GE.POWERUP_INFO = {
-  repair: { name: 'Repair', desc: 'Restores 1 integrity, or gives a free shield at full health.' },
+  repair: { name: 'Repair', desc: 'Restores 1 integrity, or gives a free shield at full integrity.' },
   warp: { name: 'Time Warp', desc: 'Slows every glitch and hazard for 5 seconds.' },
   purge: { name: 'Purge', desc: 'A shockwave that wipes out nearby glitches.' },
   mult: { name: 'Score x2', desc: 'Doubles every point for 10 seconds.' },
@@ -226,6 +226,7 @@ GE.settings = Object.assign({
   touchMove: 'joystick', // 'joystick' (stays in the corner, wide touch area), 'floating' (appears under your thumb) or 'follow'
   swapSides: false, // false: joystick left, buttons right
   bigButtons: false,
+  uiSize: 'standard', // touch screens: 'standard', 'large' or 'xl'
   vibration: true,
 }, GE.store.load('glitchEscape.settings', {}));
 GE.settings.keys = Object.assign(GE.defaultKeys(), GE.settings.keys || {});

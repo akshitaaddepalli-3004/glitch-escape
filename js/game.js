@@ -795,8 +795,9 @@
     if (S.bombShards === CFG.SHARDS_FOR_BOMB) {
       S.bombPulse = 1.2;
       GE.sfx.bombReady();
-      floatText(S.player.x, S.player.y - 40, `DATA BOMB READY [${GE.keyLabel(GE.settings.keys.bomb)}]`, '#ffffff', 16);
-      GE.announce(`Data bomb ready. Press ${GE.keyLabel(GE.settings.keys.bomb)} to detonate.`);
+      const bombKey = GE.touchUI ? 'TAP BOMB' : GE.keyLabel(GE.settings.keys.bomb);
+      floatText(S.player.x, S.player.y - 40, `DATA BOMB READY [${bombKey}]`, '#ffffff', 16);
+      GE.announce(GE.touchUI ? 'Data bomb ready. Tap the Bomb button to detonate.' : `Data bomb ready. Press ${GE.keyLabel(GE.settings.keys.bomb)} to detonate.`);
     }
   }
 

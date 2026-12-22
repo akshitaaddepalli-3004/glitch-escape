@@ -53,7 +53,7 @@ Shield, Dash and Data bomb can be **remapped** in Settings.
 **Replay value:**
 - **Modifiers** (Overclocked, Swarm, Offline, Glass Core, Dim Signal): opt-in challenges, each with a score bonus.
 - **Daily challenge:** a seeded run with the same layout and modifiers for every player that day. It is scored separately and never affects corruption.
-- **12 awards**, which unlock **6 colors for Byte** in the Hangar.
+- **12 achievements**, which unlock **6 colors for Byte** in the Hangar.
 
 ---
 
@@ -104,7 +104,7 @@ Every enemy, event and power-up has a **unique shape** as well as a color, and t
 | **Blackout events** | Turn off the vision-limiting event (it becomes a Firewall) |
 | Adaptive difficulty | Eases off after repeated hits and ramps up when you're cruising. It's always disclosed. |
 
-Also included: screen-reader announcements (`aria-live`) for hits, warnings, phases and awards; full keyboard navigation; WAI-ARIA tabs and radio groups in the menu; a focus-trapped settings dialog; and auto-pause on blur.
+Also included: screen-reader announcements (`aria-live`) for hits, warnings, phases and achievements; full keyboard navigation; WAI-ARIA tabs and radio groups in the menu; a focus-trapped settings dialog; and auto-pause on blur.
 
 ### 7. Skill expression without punishing new players
 - **Perfect Parry:** a well-timed shield almost instantly recharges it. Skilled players get a reward, and new players lose nothing.
@@ -118,15 +118,15 @@ Real telemetry, not estimates:
 - **Stat cards:** phase reached, Kernel result, hits, parries, dashes, shards and bombs, power-up collection rate, modifiers, and the corruption change.
 - **Timeline chart** with phase bands, storm-event windows, hit markers and power-up dots.
 - **Coaching tips** based on what actually hurt you (for example, "The Firewall caught you. Line up with the green gap during the warning.").
-- **Awards earned this run.**
+- **Achievements earned this run.**
 - An optional plain-text download of the report.
 
 ### 9. Built for phones and tablets
 - **Joystick left, buttons right:** the standard layout from console controllers and most mobile games, so each thumb has one job and neither covers Byte. A Swap sides setting flips them.
 - **A forgiving joystick:** it stays in its corner so players build muscle memory, but it reacts to a wide area around it, so a thumb that lands a little outside the ring still steers. Players who want the stick to appear wherever their thumb lands can pick a floating joystick, and the original follow-finger mode is still there.
 - **Buttons that show their own cooldowns:** Shield, Dash and Bomb fill up like a ring while they recharge, so you never have to look away to the bottom bar. On touch screens the keyboard hints and duplicate meters are hidden.
-- **Thumb-sized targets:** the buttons stay well above the 44-point minimum on small phones, with a Bigger buttons setting.
-- **Fits any screen:** the 16:9 stage follows the real visible height of the phone (`100dvh`), stays clear of notches and the home bar, and scales text up on small landscape screens. Menus scroll instead of getting cut off.
+- **Thumb-sized targets:** the buttons stay well above the 44-point minimum on small phones, with Bigger buttons and Interface size settings.
+- **Fits any screen:** the 16:9 stage follows the real visible height of the phone (`100dvh`), stays clear of notches and the home bar, and scales the HUD, menus and buttons up on phones and tablets so everything stays readable. Menus scroll instead of getting cut off.
 - **Menus in any orientation, runs in landscape:** the menu, settings and run report fill the screen even when the device is upright, so nobody is turned away on the first screen. Starting a run upright shows a "turn your device" screen, and the run begins the moment the device is turned. Turning upright mid-run pauses it.
 - **No accidental browser gestures:** during a run, pinch zoom, double-tap zoom, pull-to-refresh, long-press menus and tap highlights are switched off, while menus can still scroll.
 - **Full screen** on Android and iPad, and optional vibration when you get hit, parry or use a bomb.
@@ -140,9 +140,9 @@ Real telemetry, not estimates:
 ```
 index.html          Screens, HUD, settings dialog (semantic HTML + ARIA)
 css/style.css       Visual design system; scales with the 16:9 stage
-js/config.js        Tuning, phases, enemies, events, modifiers, awards, skins, palettes, save data
+js/config.js        Tuning, phases, glitches, events, modifiers, achievements, skins, palettes, save data
 js/character.js     Byte: procedural character renderer (expressions, halo, data wisps)
-js/meta.js          Awards, skin unlocks, modifiers, seeded daily challenge
+js/meta.js          Achievements, skin unlocks, modifiers, seeded daily challenge
 js/audio.js         Web Audio synth (no sound files)
 js/game.js          Simulation, phases/events/boss, input, canvas rendering, tutorial
 js/ui.js            Menu tabs, hangar, HUD, key remapping, run report, timeline chart, install button

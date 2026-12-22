@@ -64,6 +64,8 @@
     body.toggle('touch', GE.touchUI);
     body.toggle('swap-sides', !!s.swapSides);
     body.toggle('big-buttons', !!s.bigButtons);
+    body.toggle('ui-large', s.uiSize === 'large');
+    body.toggle('ui-xl', s.uiSize === 'xl');
     const pal = GE.palette(), root = document.documentElement.style;
     root.setProperty('--c-player', skinHex(GE.meta.skin()));
     root.setProperty('--c-normal', pal.normal[0]);
@@ -113,6 +115,7 @@
     $('#set-touchmove').value = s.touchMove;
     $('#set-swapsides').checked = !!s.swapSides;
     $('#set-bigbuttons').checked = !!s.bigButtons;
+    $('#set-uisize').value = ['standard', 'large', 'xl'].includes(s.uiSize) ? s.uiSize : 'standard';
     $('#set-vibration').checked = !!s.vibration;
     $('#set-palette').value = s.palette;
     $('#set-speed').value = Math.round(s.gameSpeed * 100);
@@ -140,7 +143,7 @@
 
   function toggleMute() {
     const s = GE.settings;
-    if (s.volume > 0) { savedVolume = s.volume; s.volume = 0; toast('Sound off  ·  M to unmute'); GE.announce('Sound off'); }
+    if (s.volume > 0) { savedVolume = s.volume; s.volume = 0; toast(GE.touchUI ? 'Sound off' : 'Sound off  ·  M to unmute'); GE.announce('Sound off'); }
     else { s.volume = savedVolume || 0.5; GE.sfx.unlock(); toast('Sound on'); GE.announce('Sound on'); }
     applySettings();
     syncSettingsForm();
@@ -505,12 +508,12 @@
     put('combo', (v) => { H.combo.hidden = !v; H.combo.textContent = v ? `COMBO x${v}` : ''; }, S.comboT > 0 && S.combo > 1 ? S.combo : 0);
   }
 
-  // Award toasts queue up, so two unlocks at once are both readable.
+  // Achievement toasts queue up, so two unlocks at once are both readable.
   const achQueue = [];
   let achBusy = false;
   function achievement(id) {
     achQueue.push(id);
-    GE.announce(`Award unlocked: ${GE.ACHIEVEMENTS[id].name}.`);
+    GE.announce(`Achievement unlocked: ${GE.ACHIEVEMENTS[id].name}.`);
     if (!achBusy) nextAch();
   }
   function nextAch() {
@@ -555,7 +558,7 @@
     orbiter: 'Orbiters stick to their dotted path. Read the circle and cross it right after one passes.',
     splitter: 'Splitters break into two fast pieces when you shield them. Back off right after you hit one.',
     spawner: 'A Nest hit you. Shield into Nests early, before they fill the screen.',
-    mimic: 'Mimics mirror your position. If you move toward the centre, they move toward the centre too. Stay near the edges.',
+    mimic: 'Mimics mirror your position. If you move toward the center, they move toward the center too. Stay near the edges.',
     boss: 'The Kernel rammed you. It is slow, so keep your distance and only go in with a shield.',
     firewall: 'The Firewall caught you. During the warning, line up with the <b>green gap</b>, or dash through the wall just as it reaches you.',
     packet: 'Packet Rain hit you. Packets fall almost straight down, so keep moving sideways.',
@@ -718,7 +721,7 @@
       ...rows,
       `Hits by source:       ${by}`,
       `Storm events:         ${S.log.events.map((e) => `${GE.EVENT_INFO[e.type].name} @${Math.round(e.t)}s`).join(', ') || 'none'}`,
-      `Awards this run:      ${S.newAch.map((id) => GE.ACHIEVEMENTS[id].name).join(', ') || 'none'}`,
+      `Achievements:         ${S.newAch.map((id) => GE.ACHIEVEMENTS[id].name).join(', ') || 'none'}`,
       '',
       'GLITCHES ON SCREEN OVER TIME',
       '----------------------------',
@@ -881,6 +884,7 @@
     bindCheck('#set-bigbuttons', 'bigButtons');
     bindCheck('#set-vibration', 'vibration');
     $('#set-touchmove').addEventListener('change', (e) => { GE.settings.touchMove = e.target.value; applySettings(); });
+    $('#set-uisize').addEventListener('change', (e) => { GE.settings.uiSize = e.target.value; applySettings(); });
     $('#set-vibration').closest('.setting').hidden = !GE.canVibrate;
 
     // Full screen hides the browser bars on Android and iPad (iPhone Safari does not allow it;
@@ -997,7 +1001,7 @@
       $('#bind-help').textContent = 'Keys reset to Space, Shift and E.';
     });
     $('#btn-reset').addEventListener('click', () => {
-      if (!window.confirm('Reset all scores, corruption, awards, unlocked colors and tutorial progress? You cannot undo this.')) return;
+      if (!window.confirm('Reset all scores, corruption, achievements, unlocked colors and tutorial progress? You cannot undo this.')) return;
       GE.data = GE.defaultData();
       GE.saveData();
       renderMenu();
