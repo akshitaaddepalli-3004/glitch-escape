@@ -13,6 +13,7 @@ GE.ASPECT = 16 / 9;
   const touch = mq('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !mq('(any-pointer: fine)'));
   const sw = window.screen && screen.width, sh = window.screen && screen.height;
   if (!touch || !sw || !sh) return;
+  GE.fieldCanWiden = true; // game.js refines this from the real visible area (see fitField)
   const screenAspect = Math.max(sw, sh) / Math.min(sw, sh);
   GE.ASPECT = Math.min(2.2, Math.max(16 / 9, screenAspect));
   GE.W = Math.round(GE.H * GE.ASPECT);

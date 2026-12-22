@@ -2,7 +2,8 @@
 (function (GE) {
   'use strict';
 
-  const { W, H, CFG } = GE;
+  const { H, CFG } = GE;
+  let W = GE.W; // can widen on phones, see fitField()
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const TAU = Math.PI * 2;
@@ -14,8 +15,26 @@
   // On phones the field runs under the notch and rounded corners, so the stick is pushed in by the
   // screen's safe area on that side (measured in CSS pixels, converted to field units).
   const insetProbe = document.createElement('div');
-  insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
+  insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
   document.body.appendChild(insetProbe);
+
+  // Phones are wider than 16:9. On touch screens held sideways, size the playing field to the space
+  // the game really has (screen minus browser bars and the home bar), so there are no black bars.
+  // Height stays 720 so nothing changes size. Only done between runs, never during one.
+  function fitField(force) {
+    if (!GE.fieldCanWiden) return;
+    if (!force && (S.mode === 'playing' || S.mode === 'paused' || S.mode === 'tutorial')) return;
+    if (window.innerWidth <= window.innerHeight) return; // upright: keep the last landscape shape
+    const cs = getComputedStyle(insetProbe);
+    const h = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const aspect = Math.min(2.4, Math.max(16 / 9, window.innerWidth / Math.max(1, h)));
+    const w = Math.round(H * aspect);
+    if (w === W) return;
+    W = w; GE.W = w; GE.ASPECT = aspect;
+    document.documentElement.style.setProperty('--aspect', String(aspect));
+    resize();
+  }
+  window.addEventListener('resize', () => fitField(false));
   function safeInset(side) {
     const px = parseFloat(getComputedStyle(insetProbe)[side === 'left' ? 'paddingLeft' : 'paddingRight']) || 0;
     const w = canvas.getBoundingClientRect().width;
@@ -1069,6 +1088,7 @@
   }
 
   function startRun(opts) {
+    fitField(true);
     freshState('playing', opts);
     const n = diffCfg().count + S.corr + (S.mods.includes('swarm') ? 4 : 0);
     for (let i = 0; i < n; i++) {
@@ -1084,6 +1104,7 @@
   }
 
   function startTutorial() {
+    fitField(true);
     freshState('tutorial');
     S.tut = { step: 0, moved: 0, wait: 0, flags: { shield: false, power: false, dashes: 0, dodges: 0 } };
     blurUI();
@@ -2117,7 +2138,7 @@
   }
 
   GE.game = {
-    refreshTutorialText,
+    refreshTutorialText, fitField,
     startRun, startTutorial, finishTutorial, toMenu,
     pause, resume, togglePause, activateShield, doDash, detonateBomb,
     begin() { requestAnimationFrame(frame); },

@@ -964,7 +964,9 @@
         GE.game.pause();
       } else if (!portraitMQ.matches && startedUpright) {
         startedUpright = false;
-        if (mode === 'paused') GE.game.resume();
+        // The run was set up while upright; size the field to the sideways screen before it begins.
+        if (mode === 'paused' && GE.state.t < 0.05) setTimeout(() => { GE.game.fitField(true); GE.game.resume(); }, 120);
+        else if (mode === 'paused') GE.game.resume();
       }
     };
     if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onTurn); else if (portraitMQ.addListener) portraitMQ.addListener(onTurn);
@@ -1028,6 +1030,7 @@
   buildGuide();
   bind();
   applySettings();
+  GE.game.fitField(true);
   GE.game.toMenu();
   GE.game.begin();
 })(window.GE);
