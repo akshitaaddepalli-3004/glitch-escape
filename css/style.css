@@ -667,10 +667,26 @@ kbd {
   .touch .menu-corner { font-size: 1.2em; }
 }
 
-/* Touch devices held upright: the game field is landscape, so ask to turn the device. */
+/* Touch devices held upright: menus fill the screen, but a run needs landscape,
+   so during a run ask to turn the device. */
 .rotate { display: none; }
 @media (orientation: portrait) {
-  .touch .rotate {
+  .touch:not(.in-run) #stage {
+    width: var(--avail-w); height: var(--avail-h); aspect-ratio: auto;
+    font-size: clamp(9px, calc(var(--avail-w) * 0.03), 15px);
+  }
+  .touch:not(.in-run) #game { top: 50%; bottom: auto; height: auto; aspect-ratio: 16 / 9; transform: translateY(-50%); }
+  .touch:not(.in-run) .menu { width: 90%; grid-template-columns: 1fr; gap: 1.5em; padding: 4.5em 0 2em; }
+  .touch:not(.in-run) .menu-side { display: block; }
+  .touch:not(.in-run) .menu-main .logo { font-size: 2.7em; white-space: normal; }
+  .touch:not(.in-run) .menu-main .btn, .touch:not(.in-run) .seg span { min-height: 40px; }
+  .touch:not(.in-run) .seg span { display: flex; align-items: center; justify-content: center; }
+  .touch:not(.in-run) .menu-main .btn { display: flex; align-items: center; }
+  .touch:not(.in-run) .report, .touch:not(.in-run) .modal-card { width: 94%; }
+  .touch:not(.in-run) .report .stats { grid-template-columns: repeat(3, 1fr); }
+  .touch:not(.in-run) .report-head { flex-direction: column; gap: 0.8em; }
+  .touch:not(.in-run) .report-score { align-items: flex-start; }
+  .touch.in-run .rotate {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
     position: fixed; inset: 0; z-index: 100; padding: 2rem; text-align: center;
     background: #05050b; color: var(--text); font: 16px/1.5 var(--sans);

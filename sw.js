@@ -1,18 +1,19 @@
 /* Glitch Escape: offline support for the installed game.
- * When you change any game file, bump VERSION here and the ?v= numbers in index.html,
- * so players get the new files instead of the cached ones. */
-const VERSION = 'glitch-escape-v8';
+ * When you change any game file, run `python3 scripts/bump_version.py` before pushing.
+ * It bumps VERSION here and the ?v= numbers in index.html, so players get the new files
+ * instead of their saved copies. */
+const VERSION = 'glitch-escape-v9';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/style.css?v=8',
-  './js/config.js?v=8',
-  './js/character.js?v=8',
-  './js/meta.js?v=8',
-  './js/audio.js?v=8',
-  './js/game.js?v=8',
-  './js/ui.js?v=8',
+  './css/style.css?v=9',
+  './js/config.js?v=9',
+  './js/character.js?v=9',
+  './js/meta.js?v=9',
+  './js/audio.js?v=9',
+  './js/game.js?v=9',
+  './js/ui.js?v=9',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

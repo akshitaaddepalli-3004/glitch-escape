@@ -10,6 +10,11 @@
   const hint = $('#tutorial-hint');
   const settingsEl = $('#settings');
   const touchControls = $('#touch-controls');
+  // Menus work in any orientation. A run needs landscape: starting one upright waits behind a
+  // "turn your device" screen and begins as soon as the device is turned.
+  const portraitMQ = window.matchMedia('(orientation: portrait)');
+  let startedUpright = false;
+  const setInRun = (on) => document.body.classList.toggle('in-run', on);
   let settingsReturnFocus = null;
   let savedVolume = GE.settings.volume || 0.5;
   let pausedSettings = false;
@@ -345,6 +350,8 @@
   }
 
   function showMenu() {
+    setInRun(false);
+    startedUpright = false;
     hud.hidden = true;
     hint.hidden = true;
     touchControls.hidden = true;
@@ -419,6 +426,12 @@
     hint.hidden = !tutorial;
     touchControls.hidden = !GE.touchUI;
     hud.classList.toggle('training', tutorial);
+    setInRun(true);
+    if (GE.touchUI && portraitMQ.matches) {
+      startedUpright = true;
+      $('#rotate-sub').textContent = 'Your run starts as soon as you turn it.';
+      setTimeout(() => GE.game.pause(), 0);
+    }
     const S = GE.state;
     const best = S.daily ? GE.meta.dailyBest() : (GE.data.highScores[0] ? GE.data.highScores[0].score : 0);
     H.best.textContent = fmt(best);
@@ -721,6 +734,8 @@
 
   function showOver(S) {
     const r = S.result, st = S.stats;
+    setInRun(false);
+    startedUpright = false;
     hud.hidden = true;
     hint.hidden = true;
     touchControls.hidden = true;
@@ -936,10 +951,19 @@
     document.addEventListener('webkitfullscreenchange', syncFs);
     syncFs();
 
-    // Touch devices held upright get a "turn your device" screen. Pause so a quick turn never costs a run.
-    const portrait = window.matchMedia('(orientation: portrait)');
-    const onTurn = () => { if (portrait.matches && GE.touchUI && (GE.state.mode === 'playing' || GE.state.mode === 'tutorial')) GE.game.pause(); };
-    if (portrait.addEventListener) portrait.addEventListener('change', onTurn); else if (portrait.addListener) portrait.addListener(onTurn);
+    // During a run, turning a touch device upright shows the "turn your device" screen and pauses,
+    // so a quick turn never costs a run. A run that was started upright begins once it is turned.
+    const onTurn = () => {
+      const mode = GE.state.mode;
+      if (portraitMQ.matches && GE.touchUI && (mode === 'playing' || mode === 'tutorial')) {
+        $('#rotate-sub').textContent = 'Your run is paused. Turn it back to keep playing.';
+        GE.game.pause();
+      } else if (!portraitMQ.matches && startedUpright) {
+        startedUpright = false;
+        if (mode === 'paused') GE.game.resume();
+      }
+    };
+    if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onTurn); else if (portraitMQ.addListener) portraitMQ.addListener(onTurn);
 
     GE.onTouchUIChange.push(() => {
       applySettings();
