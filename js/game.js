@@ -2,13 +2,18 @@
 (function (GE) {
   'use strict';
 
-  const { H, CFG } = GE;
-  let W = GE.W; // can widen on phones, see fitField()
+  const { CFG } = GE;
+  let W = GE.W, H = GE.H; // the field can change shape on touch screens, see fitField()
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const TAU = Math.PI * 2;
   let k = 1; // backing-store pixels per logical pixel
-  const JOY_R = 85, JOY_DEAD = 8; // touch joystick radius and dead zone, in logical pixels
+  // Touch joystick size, in field units. Phones show the field much smaller, so the stick is
+  // drawn larger there to stay a comfortable size under the thumb.
+  const phoneMQ = window.matchMedia('(max-height: 540px)');
+  const joyScale = () => (phoneMQ.matches ? 1.4 : 1);
+  let JOY_R = 85;
+  const JOY_DEAD = 8;
   const JOY_REACH = 2.6; // the corner joystick reacts to touches up to this many radii from its centre
   // Where the joystick rests: bottom left by default (like most mobile games and controllers),
   // bottom right when the sides are swapped.
@@ -18,19 +23,23 @@
   insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
   document.body.appendChild(insetProbe);
 
-  // Phones are wider than 16:9. On touch screens held sideways, size the playing field to the space
-  // the game really has (screen minus browser bars and the home bar), so there are no black bars.
-  // Height stays 720 so nothing changes size. Only done between runs, never during one.
+  // Phones are wider than 16:9 and iPads are taller. On touch screens held sideways, the playing
+  // field takes the shape of the space the game really has (screen minus browser bars and the home
+  // bar), so there are no black bars. The short side stays 720 (wide screens) or the long side 1280
+  // (tall screens), so nothing changes size. Only done between runs, never during one.
   function fitField(force) {
+    JOY_R = 85 * joyScale();
     if (!GE.fieldCanWiden) return;
     if (!force && (S.mode === 'playing' || S.mode === 'paused' || S.mode === 'tutorial')) return;
     if (window.innerWidth <= window.innerHeight) return; // upright: keep the last landscape shape
     const cs = getComputedStyle(insetProbe);
     const h = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-    const aspect = Math.min(2.4, Math.max(16 / 9, window.innerWidth / Math.max(1, h)));
-    const w = Math.round(H * aspect);
-    if (w === W) return;
-    W = w; GE.W = w; GE.ASPECT = aspect;
+    const aspect = Math.min(2.4, Math.max(4 / 3, window.innerWidth / Math.max(1, h)));
+    const w = aspect >= 16 / 9 ? Math.round(720 * aspect) : 1280;
+    const fh = aspect >= 16 / 9 ? 720 : Math.round(1280 / aspect);
+    if (w === W && fh === H) return;
+    W = w; H = fh; GE.W = w; GE.H = fh; GE.ASPECT = aspect;
+    vignette = null;
     document.documentElement.style.setProperty('--aspect', String(aspect));
     resize();
   }
@@ -41,8 +50,8 @@
     return w ? (px * W) / w : 0;
   }
   const joyBase = () => (GE.settings.swapSides
-    ? { x: W - 120 - safeInset('right'), y: H - 115 }
-    : { x: 120 + safeInset('left'), y: H - 115 });
+    ? { x: W - 120 * joyScale() - safeInset('right'), y: H - 115 * joyScale() }
+    : { x: 120 * joyScale() + safeInset('left'), y: H - 115 * joyScale() });
   const joySide = () => (GE.settings.swapSides ? 'right' : 'left');
   const onJoySide = (x) => (GE.settings.swapSides ? x > W / 2 : x < W / 2);
 

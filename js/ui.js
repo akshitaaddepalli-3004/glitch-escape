@@ -354,6 +354,7 @@
 
   function showMenu() {
     setInRun(false);
+    if (GE.ui_showUpdateIfReady) GE.ui_showUpdateIfReady();
     startedUpright = false;
     hud.hidden = true;
     hint.hidden = true;
@@ -420,6 +421,7 @@
   }
 
   function showGame(tutorial) {
+    $('#update-bar').hidden = true; // never cover a run; it comes back at the next menu or pause
     cache = {};
     bannerState = null;
     H.banner.hidden = true;
@@ -738,6 +740,7 @@
   function showOver(S) {
     const r = S.result, st = S.stats;
     setInRun(false);
+    if (GE.ui_showUpdateIfReady) GE.ui_showUpdateIfReady();
     startedUpright = false;
     hud.hidden = true;
     hint.hidden = true;
@@ -947,8 +950,34 @@
     syncInstall();
 
     // Save the game for offline play. Only works on a real site (https or localhost).
+    // When a new version is pushed, players who have the game open (or installed) get a small
+    // "update available" bar with a one-tap update. It never interrupts a run: if one is going,
+    // the bar waits for the menu or the run report, since updating reloads the game.
+    const updateBar = $('#update-bar');
+    let updateReady = false;
+    const canShowUpdate = () => ['menu', 'over'].includes(GE.state.mode);
+    const showUpdate = () => { if (updateReady && canShowUpdate()) updateBar.hidden = false; };
+    GE.ui_showUpdateIfReady = showUpdate;
+    $('#btn-update').addEventListener('click', () => { updateBar.hidden = true; location.reload(); });
+    $('#btn-update-later').addEventListener('click', () => { updateReady = false; updateBar.hidden = true; });
+
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+      const hadController = !!navigator.serviceWorker.controller; // false on the very first visit
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const sw = reg.installing;
+            if (!sw || !hadController) return; // first install, nothing to update from
+            sw.addEventListener('statechange', () => {
+              if (sw.state === 'activated') { updateReady = true; showUpdate(); }
+            });
+          });
+          // Check for a new version now and then, and whenever the game comes back to the front.
+          const check = () => { reg.update().catch(() => {}); };
+          setInterval(check, 5 * 60 * 1000);
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+        }).catch(() => {});
+      });
     }
 
     document.addEventListener('fullscreenchange', syncFs);

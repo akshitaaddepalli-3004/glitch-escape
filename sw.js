@@ -2,18 +2,18 @@
  * When you change any game file, run `python3 scripts/bump_version.py` before pushing.
  * It bumps VERSION here and the ?v= numbers in index.html, so players get the new files
  * instead of their saved copies. */
-const VERSION = 'glitch-escape-v12';
+const VERSION = 'glitch-escape-v13';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/style.css?v=12',
-  './js/config.js?v=12',
-  './js/character.js?v=12',
-  './js/meta.js?v=12',
-  './js/audio.js?v=12',
-  './js/game.js?v=12',
-  './js/ui.js?v=12',
+  './css/style.css?v=13',
+  './js/config.js?v=13',
+  './js/character.js?v=13',
+  './js/meta.js?v=13',
+  './js/audio.js?v=13',
+  './js/game.js?v=13',
+  './js/ui.js?v=13',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

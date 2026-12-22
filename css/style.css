@@ -68,8 +68,8 @@ body {
   font-size: 16px;
   /* 1.25% of the stage width; the stage is limited by either the window's width or its height. */
   font-size: clamp(7px, min(1.25vw, 2.2222vh), 20px);
-  /* Sized from the stage height, so a wider phone field doesn't make the text bigger. */
-  font-size: clamp(7px, calc(var(--stage-w) / var(--aspect, 1.7778) * 0.022222), 20px);
+  /* Sized as if the stage were 16:9, so a wider phone field or a taller iPad field doesn't change the text size. */
+  font-size: clamp(7px, min(calc(var(--stage-w) * 0.0125), calc(var(--stage-w) / var(--aspect, 1.7778) * 0.022222)), 20px);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -329,6 +329,7 @@ kbd {
   width: 2.4em; height: 2.4em; border-radius: 0.6em;
   border: 1px solid var(--line); background: rgba(0,0,0,0.35); color: var(--text);
   font: 800 0.9em/1 var(--mono); cursor: pointer;
+  display: grid; place-items: center; padding: 0;
 }
 .hud-pause:hover { background: rgba(255,255,255,0.1); }
 
@@ -576,6 +577,18 @@ kbd {
 .corr-purge .btn.armed { background: rgba(255,56,100,0.2); border-color: #ff3864; color: #fff; }
 
 
+/* "New update available" bar, shown at the bottom of the menu and the run report. */
+.update-bar {
+  position: absolute; z-index: 40; left: 50%; bottom: 1.2em; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 0.8em; max-width: 92%;
+  padding: 0.6em 0.7em 0.6em 1.1em; border-radius: 0.9em;
+  background: rgba(8,9,20,0.95); border: 1px solid var(--accent); box-shadow: 0 0 1.5em rgba(0,240,255,0.25);
+  font-size: 0.9em; animation: rise 0.25s ease-out;
+}
+.update-bar span { line-height: 1.35; }
+.update-bar .btn { flex: none; }
+.touch .update-bar { font-size: calc(0.9em * var(--menu-s) * var(--ui-m)); bottom: calc(1em + env(safe-area-inset-bottom)); }
+
 /* ======================================================= touch and small screens */
 
 .touch-only { display: none; }
@@ -671,7 +684,7 @@ kbd {
 /* Phones in landscape: the stage is very small, so scale up much more.
    Menus switch to one column and scroll, so nothing has to shrink to fit. */
 @media (max-height: 540px) {
-  .touch { --hud-s: 1.9; --menu-s: 1.55; --btn-s: 1.6; }
+  .touch { --hud-s: 2.3; --menu-s: 1.8; --btn-s: 1.8; }
   .touch .hud-mods { display: none; }
   .touch .touch-controls { right: 1.1em; bottom: 0.9em; gap: 0.8em; }
   .touch.swap-sides .touch-controls { left: 1.1em; right: auto; }
