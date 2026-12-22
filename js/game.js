@@ -11,7 +11,19 @@
   const JOY_REACH = 2.6; // the corner joystick reacts to touches up to this many radii from its centre
   // Where the joystick rests: bottom left by default (like most mobile games and controllers),
   // bottom right when the sides are swapped.
-  const joyBase = () => ({ x: GE.settings.swapSides ? W - 120 : 120, y: H - 115 });
+  // On phones the field runs under the notch and rounded corners, so the stick is pushed in by the
+  // screen's safe area on that side (measured in CSS pixels, converted to field units).
+  const insetProbe = document.createElement('div');
+  insetProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
+  document.body.appendChild(insetProbe);
+  function safeInset(side) {
+    const px = parseFloat(getComputedStyle(insetProbe)[side === 'left' ? 'paddingLeft' : 'paddingRight']) || 0;
+    const w = canvas.getBoundingClientRect().width;
+    return w ? (px * W) / w : 0;
+  }
+  const joyBase = () => (GE.settings.swapSides
+    ? { x: W - 120 - safeInset('right'), y: H - 115 }
+    : { x: 120 + safeInset('left'), y: H - 115 });
   const joySide = () => (GE.settings.swapSides ? 'right' : 'left');
   const onJoySide = (x) => (GE.settings.swapSides ? x > W / 2 : x < W / 2);
 

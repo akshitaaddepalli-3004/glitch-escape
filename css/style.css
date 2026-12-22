@@ -52,22 +52,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The stage is a fixed 16:9 box that scales to the window. Every size inside is in em, so the UI scales with it. */
+/* The stage is a 16:9 box (wider on phones, see GE.ASPECT) that scales to the window. Every size inside is in em, so the UI scales with it. */
 #stage {
   /* The space left after the safe areas. 100dvh follows the phone's real visible height as browser bars show and hide. */
   --avail-w: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
   --avail-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  --stage-w: min(var(--avail-w), calc(var(--avail-h) * 16 / 9));
+  --stage-w: min(var(--avail-w), calc(var(--avail-h) * var(--aspect, 1.7778)));
   position: relative;
   width: min(100vw, calc(100vh * 16 / 9));
   width: var(--stage-w);
   aspect-ratio: 16 / 9;
+  aspect-ratio: var(--aspect, 1.7778);
   overflow: hidden;
   background: var(--bg);
   font-size: 16px;
   /* 1.25% of the stage width; the stage is limited by either the window's width or its height. */
   font-size: clamp(7px, min(1.25vw, 2.2222vh), 20px);
-  font-size: clamp(7px, calc(var(--stage-w) * 0.0125), 20px);
+  /* Sized from the stage height, so a wider phone field doesn't make the text bigger. */
+  font-size: clamp(7px, calc(var(--stage-w) / var(--aspect, 1.7778) * 0.022222), 20px);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -680,6 +682,17 @@ kbd {
   .touch .settings-grid { grid-template-columns: 1fr; }
 }
 
+/* Touch screens: the stage runs edge to edge under the notch and rounded corners (the playing field
+   is sized to the phone, see GE.ASPECT), and only the HUD, buttons and menus step in by the safe area. */
+body.touch { padding-left: 0; padding-right: 0; }
+.touch #stage { --avail-w: 100vw; }
+.touch .hud-top { left: calc(1em + env(safe-area-inset-left)); right: calc(1em + env(safe-area-inset-right)); }
+.touch .hud-pause { right: calc(0.9em + env(safe-area-inset-right)); }
+.touch .touch-controls { margin-right: env(safe-area-inset-right); }
+.touch.swap-sides .touch-controls { margin-right: 0; margin-left: env(safe-area-inset-left); }
+.touch .menu-corner { right: calc(1.4em + env(safe-area-inset-right)); }
+.touch .screen { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
 /* Touch devices held upright: menus fill the screen, but a run needs landscape,
    so during a run ask to turn the device. */
 .rotate { display: none; }
@@ -688,7 +701,7 @@ kbd {
     width: var(--avail-w); height: var(--avail-h); aspect-ratio: auto;
     font-size: clamp(9px, calc(var(--avail-w) * 0.03), 15px);
   }
-  .touch:not(.in-run) #game { top: 50%; bottom: auto; height: auto; aspect-ratio: 16 / 9; transform: translateY(-50%); }
+  .touch:not(.in-run) #game { top: 50%; bottom: auto; height: auto; aspect-ratio: var(--aspect, 1.7778); transform: translateY(-50%); }
   .touch:not(.in-run) .menu { width: 90%; grid-template-columns: 1fr; gap: 1.5em; padding: 4.5em 0 2em; }
   .touch:not(.in-run) .menu-side { display: block; }
   .touch:not(.in-run) .menu-main .logo { font-size: 2.7em; white-space: normal; }

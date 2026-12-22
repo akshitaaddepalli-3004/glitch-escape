@@ -4,6 +4,21 @@ window.GE = {};
 GE.W = 1280;
 GE.H = 720;
 
+// Phones are wider than 16:9, so on touch screens the playing field grows sideways to fill the
+// screen instead of leaving black bars. The height stays 720, so everything keeps its size;
+// a wide phone just gets a wider field. Tablets and computers keep 16:9.
+GE.ASPECT = 16 / 9;
+(function () {
+  const mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+  const touch = mq('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !mq('(any-pointer: fine)'));
+  const sw = window.screen && screen.width, sh = window.screen && screen.height;
+  if (!touch || !sw || !sh) return;
+  const screenAspect = Math.max(sw, sh) / Math.min(sw, sh);
+  GE.ASPECT = Math.min(2.2, Math.max(16 / 9, screenAspect));
+  GE.W = Math.round(GE.H * GE.ASPECT);
+})();
+document.documentElement.style.setProperty('--aspect', String(GE.ASPECT));
+
 GE.CFG = {
   WIN_TIME: 90,
   MAX_HP: 3,
